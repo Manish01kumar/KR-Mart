@@ -1,0 +1,1227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>KR Mart — Law Gate, Phagwara</title>
+  <meta name="description" content="Daily household essentials delivered within 5–10 km around Law Gate, Phagwara. Cash on Delivery only.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- ================= STICKY HEADER ================= -->
+  <header class="site-header" id="top">
+    <div class="container header-inner">
+      <a href="#hero" class="brand-link" aria-label="KR Mart home">
+        <span class="brand-name">KR Mart</span>
+        <span class="store-status">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span>Open · till 10 PM</span>
+        </span>
+      </a>
+
+      <div class="search-wrap" role="search">
+        <svg class="icon search-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"></circle>
+          <path d="M20 20l-3.5-3.5"></path>
+        </svg>
+        <input
+          type="search"
+          id="searchInput"
+          class="search-input"
+          placeholder="Search atta, dal, oil, tea..."
+          aria-label="Search kirana items"
+          autocomplete="off"
+        >
+        <button
+          type="button"
+          id="clearSearchBtn"
+          class="search-clear"
+          aria-label="Clear search"
+          hidden
+        >
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M18 6L6 18M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+
+      <div class="header-actions">
+        <button
+          type="button"
+          id="recentOrdersBtn"
+          class="header-btn header-btn-secondary"
+          aria-label="Recent Orders"
+          aria-controls="ordersDrawer"
+          aria-expanded="false"
+        >
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="9"></circle>
+            <path d="M12 7v5l3 2"></path>
+          </svg>
+          <span class="orders-btn-label">Recent Orders</span>
+        </button>
+
+        <button
+          type="button"
+          id="cartBtn"
+          class="header-btn header-btn-primary"
+          aria-controls="cartDrawer"
+          aria-expanded="false"
+        >
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 8h12l-1 11H7L6 8z"></path>
+            <path d="M9 8V6a3 3 0 0 1 6 0v2"></path>
+          </svg>
+          <span>Cart (<span id="cartCount">0</span>)</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- ================= EDITORIAL HERO ================= -->
+    <section class="hero" id="hero">
+      <div class="container hero-grid">
+        <div class="hero-content">
+          <p class="hero-kicker">Law Gate, Phagwara · Cash on Delivery only</p>
+          <h1 class="hero-title">Daily groceries delivered right around Law Gate.</h1>
+          <p class="hero-copy">
+            Order everyday atta, dal, cooking oil, spices, and household basics at regular shop rates.
+            Free home delivery within a 5–10 km radius on orders of ₹500 or more (₹25 delivery fee below ₹500).
+            Pay cash when your order arrives.
+          </p>
+
+          <div class="hero-actions">
+            <a href="#catalog" class="btn btn-primary">Browse Items</a>
+            <a href="#location" class="btn btn-secondary">Store Location</a>
+          </div>
+
+          <dl class="hero-facts">
+            <div class="hero-fact">
+              <dt>Hours</dt>
+              <dd>Daily, 7:30 AM – 10:00 PM</dd>
+            </div>
+            <div class="hero-fact">
+              <dt>Delivery</dt>
+              <dd>Free on ₹500+ (5–10 km)</dd>
+            </div>
+            <div class="hero-fact">
+              <dt>Returns</dt>
+              <dd>5–6 hr sealed · ₹10–₹15 fee</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="hero-media">
+          <div class="hero-store-card" aria-label="KR Mart quick store summary">
+            <div class="store-card-top">
+              <span class="store-card-badge">Local Kirana · COD Only</span>
+              <svg class="store-card-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 10h16v10H4z"></path>
+                <path d="M3 10l2-5h14l2 5"></path>
+                <path d="M9 20v-6h6v6"></path>
+              </svg>
+            </div>
+
+            <div class="store-card-body">
+              <p class="store-card-name">KR Mart</p>
+              <p class="store-card-area">Law Gate, Phagwara, Punjab</p>
+
+              <ul class="store-card-list">
+                <li>
+                  <span>Store Timings</span>
+                  <strong>7:30 AM – 10:00 PM</strong>
+                </li>
+                <li>
+                  <span>Delivery Area</span>
+                  <strong>5–10 km radius</strong>
+                </li>
+                <li>
+                  <span>Free Delivery</span>
+                  <strong>Orders of ₹500+</strong>
+                </li>
+                <li>
+                  <span>Return Window</span>
+                  <strong>5–6 hrs (sealed only)</strong>
+                </li>
+                <li>
+                  <span>Payment Mode</span>
+                  <strong>Cash on Delivery</strong>
+                </li>
+              </ul>
+
+              <a href="#terms" class="store-card-link">Read Return Policy &amp; Terms</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= PRODUCT CATALOG ================= -->
+    <section class="catalog-section" id="catalog">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2 class="section-title">Daily essentials</h2>
+            <p class="section-subtitle">Select items, add them to your cart, and pay cash on delivery.</p>
+          </div>
+          <p class="catalog-count" id="catalogCount">16 items</p>
+        </div>
+
+        <div class="category-bar" id="categoryBar" role="tablist" aria-label="Product categories"></div>
+
+        <div class="product-grid" id="productGrid"></div>
+
+        <div class="empty-state" id="emptyState" hidden>
+          <svg class="icon empty-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"></circle>
+            <path d="M20 20l-3.5-3.5"></path>
+          </svg>
+          <p class="empty-title">No items match your search</p>
+          <p class="empty-copy">Try another item name or switch back to all categories.</p>
+          <button type="button" class="btn btn-secondary" id="resetFiltersBtn">Reset filters</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= LOCATION & GOOGLE MAP ================= -->
+    <section class="location-section" id="location">
+      <div class="container location-grid">
+        <div class="location-card">
+          <p class="section-kicker">Store Info</p>
+          <h2 class="section-title">Visit or locate our store</h2>
+          <p class="location-intro">Walk in during shop hours or place a Cash on Delivery order from the catalog above.</p>
+
+          <ul class="info-list">
+            <li class="info-item">
+              <svg class="icon info-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z"></path>
+                <circle cx="12" cy="10" r="2.5"></circle>
+              </svg>
+              <div>
+                <span class="info-label">Address (Demo Spot)</span>
+                <p class="info-value">Law Gate, Phagwara, Punjab</p>
+              </div>
+            </li>
+            <li class="info-item">
+              <svg class="icon info-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="9"></circle>
+                <path d="M12 7v5l3 2"></path>
+              </svg>
+              <div>
+                <span class="info-label">Opening Hours</span>
+                <p class="info-value">Daily, 7:30 AM – 10:00 PM</p>
+              </div>
+            </li>
+            <li class="info-item">
+              <svg class="icon info-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M22 16.9v3a2 2 0 0 1-2.2 2A19.8 19.8 0 0 1 11.2 19a19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.4 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"></path>
+              </svg>
+              <div>
+                <span class="info-label">Phone</span>
+                <p class="info-value"><a href="tel:+919334942768" class="phone-link">+91 93349 42768</a></p>
+              </div>
+            </li>
+            <li class="info-item">
+              <svg class="icon info-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="3" y="6" width="18" height="12" rx="2"></rect>
+                <circle cx="12" cy="12" r="2.5"></circle>
+                <path d="M7 12h.01M17 12h.01"></path>
+              </svg>
+              <div>
+                <span class="info-label">Delivery &amp; Payment</span>
+                <p class="info-value">Free delivery within 5–10 km on ₹500+ (₹25 fee below ₹500) · Cash on Delivery only</p>
+              </div>
+            </li>
+          </ul>
+
+          <a
+            class="btn btn-secondary location-cta"
+            href="https://www.google.com/maps/search/?api=1&query=Law+Gate+Phagwara+Punjab"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <span>Open in Google Maps (Demo)</span>
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M14 4h6v6"></path>
+              <path d="M10 14L20 4"></path>
+              <path d="M20 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h5"></path>
+            </svg>
+          </a>
+        </div>
+
+        <div class="map-wrap">
+          <div class="map-frame">
+            <iframe
+              title="Demo map showing Law Gate, Phagwara for KR Mart"
+              src="https://maps.google.com/maps?q=Law+Gate,+Phagwara,+Punjab&t=&z=15&ie=UTF8&iwloc=&output=embed"
+              loading="lazy"
+              referrerpolicy="no-referrer-when-downgrade"
+              allowfullscreen
+            ></iframe>
+          </div>
+          <p class="map-caption">Demo map pin (Law Gate, Phagwara) — replace the iframe src with your exact shop Google Maps embed link anytime.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= TERMS & RETURN POLICY ================= -->
+    <section class="terms-section" id="terms">
+      <div class="container">
+        <div class="section-head terms-head">
+          <div>
+            <p class="section-kicker">Policies</p>
+            <h2 class="section-title">Terms &amp; Conditions and Return Policy</h2>
+            <p class="section-subtitle">Clear rules for delivery, returns, and Cash on Delivery orders at KR Mart.</p>
+          </div>
+        </div>
+
+        <div class="terms-grid">
+          <article class="terms-card">
+            <div class="terms-card-head">
+              <svg class="icon terms-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="9"></circle>
+                <path d="M12 7v5l3 2"></path>
+              </svg>
+              <h3>5–6 Hour Return Window</h3>
+            </div>
+            <p>Return requests are accepted only within <strong>5–6 hours of delivery</strong>. Requests raised after this time cannot be accepted.</p>
+          </article>
+
+          <article class="terms-card">
+            <div class="terms-card-head">
+              <svg class="icon terms-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 3l8 4v10l-8 4-8-4V7l8-4z"></path>
+                <path d="M12 12l8-4M12 12v9M12 12L4 8"></path>
+              </svg>
+              <h3>Item &amp; Package Condition</h3>
+            </div>
+            <p>Returned items must be <strong>undamaged, unused, and in original sealed packaging</strong>. Opened packets, broken seals, or damaged items are not eligible for return.</p>
+          </article>
+
+          <article class="terms-card">
+            <div class="terms-card-head">
+              <svg class="icon terms-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="3" y="6" width="18" height="12" rx="2"></rect>
+                <circle cx="12" cy="12" r="2.5"></circle>
+              </svg>
+              <h3>Return Pickup Charges</h3>
+            </div>
+            <p>A pickup fee of <strong>₹10–₹15</strong> applies on accepted returns. Keep your Order ID or printed receipt ready during pickup verification.</p>
+          </article>
+
+          <article class="terms-card">
+            <div class="terms-card-head">
+              <svg class="icon terms-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 7h12v10H3z"></path>
+                <path d="M15 10h4l2 3v4h-6z"></path>
+                <circle cx="7.5" cy="17.5" r="1.5"></circle>
+                <circle cx="17.5" cy="17.5" r="1.5"></circle>
+              </svg>
+              <h3>Delivery &amp; Payment Terms</h3>
+            </div>
+            <p>Orders are delivered within a <strong>5–10 km radius</strong> of Law Gate, Phagwara. Free delivery applies on orders of <strong>₹500 or more</strong> (₹25 fee below ₹500). Payment is strictly <strong>Cash on Delivery (COD)</strong>.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ================= MINIMAL FOOTER ================= -->
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-top">
+        <div>
+          <p class="footer-brand">KR Mart</p>
+          <p class="footer-tagline">Daily household essentials around Law Gate, Phagwara.</p>
+        </div>
+
+        <nav class="footer-nav" aria-label="Footer navigation">
+          <a href="#hero">Hero</a>
+          <a href="#catalog">Catalog</a>
+          <a href="#location">Location</a>
+          <a href="#terms">Terms &amp; Returns</a>
+          <button type="button" class="footer-link-btn" id="footerOrdersBtn">Recent Orders</button>
+          <a href="/admin">Owner Login</a>
+        </nav>
+      </div>
+
+      <div class="footer-bottom">
+        <p>Cash on Delivery · Law Gate, Phagwara</p>
+        <p>&copy; <span id="currentYear">2026</span> KR Mart</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ================= CART DRAWER ================= -->
+  <div class="drawer-backdrop" id="cartOverlay" hidden></div>
+  <aside
+    class="drawer"
+    id="cartDrawer"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="cartDrawerTitle"
+    hidden
+  >
+    <div class="drawer-header">
+      <div>
+        <h2 class="drawer-title" id="cartDrawerTitle">Your Cart</h2>
+        <p class="drawer-subtitle" id="cartDrawerCount">0 items</p>
+      </div>
+      <button type="button" class="icon-btn" id="closeCartBtn" aria-label="Close cart">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M18 6L6 18M6 6l12 12"></path>
+        </svg>
+      </button>
+    </div>
+
+    <div class="drawer-body" id="cartItemsContainer"></div>
+
+    <div class="drawer-footer">
+      <p class="delivery-hint" id="deliveryHint" hidden></p>
+
+      <div class="summary-row">
+        <span>Items Subtotal</span>
+        <span class="tabular" id="cartSubtotal">₹0</span>
+      </div>
+      <div class="summary-row">
+        <span>Delivery Fee</span>
+        <span class="tabular" id="cartDeliveryFee">₹0</span>
+      </div>
+      <div class="summary-row summary-total">
+        <span>Total Payable</span>
+        <span class="tabular" id="cartTotal">₹0</span>
+      </div>
+
+      <div class="cod-pill">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="3" y="6" width="18" height="12" rx="2"></rect>
+          <circle cx="12" cy="12" r="2.5"></circle>
+        </svg>
+        <span>Payment Method: Cash on Delivery (COD) only</span>
+      </div>
+
+      <button type="button" class="btn btn-primary btn-block" id="proceedCheckoutBtn" disabled>
+        Proceed to COD Checkout
+      </button>
+    </div>
+  </aside>
+
+  <!-- ================= RECENT ORDERS DRAWER ================= -->
+  <div class="drawer-backdrop" id="ordersOverlay" hidden></div>
+  <aside
+    class="drawer"
+    id="ordersDrawer"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="ordersDrawerTitle"
+    hidden
+  >
+    <div class="drawer-header">
+      <div>
+        <h2 class="drawer-title" id="ordersDrawerTitle">Recent Orders</h2>
+        <p class="drawer-subtitle">Saved on this device · live status sync</p>
+      </div>
+      <button type="button" class="icon-btn" id="closeOrdersBtn" aria-label="Close recent orders">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M18 6L6 18M6 6l12 12"></path>
+        </svg>
+      </button>
+    </div>
+
+    <div class="drawer-body" id="ordersListContainer"></div>
+
+    <div class="drawer-footer" id="ordersFooter" hidden>
+      <button type="button" class="text-danger-btn" id="clearHistoryTrigger">Clear History</button>
+      <div class="inline-confirm" id="clearConfirmBox" hidden>
+        <p>Remove all saved orders from this browser?</p>
+        <div class="inline-confirm-actions">
+          <button type="button" class="btn btn-secondary btn-sm" id="cancelClearBtn">Cancel</button>
+          <button type="button" class="btn btn-danger btn-sm" id="confirmClearBtn">Yes, clear</button>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ================= COD CHECKOUT & RECEIPT MODAL ================= -->
+  <div
+    class="modal-backdrop"
+    id="checkoutModal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="checkoutTitle"
+    hidden
+  >
+    <div class="modal-panel">
+      <div id="checkoutFormView">
+        <div class="modal-header">
+          <div>
+            <h2 class="modal-title" id="checkoutTitle">COD Checkout</h2>
+            <p class="modal-subtitle">Enter delivery details (within 5–10 km of Law Gate) and confirm your order.</p>
+          </div>
+          <button type="button" class="icon-btn" id="closeCheckoutBtn" aria-label="Close checkout">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M18 6L6 18M6 6l12 12"></path>
+            </svg>
+          </button>
+        </div>
+
+        <div class="checkout-grid">
+          <form id="checkoutForm" class="checkout-form" novalidate>
+            <div class="form-field">
+              <label for="custName">Full Name <span class="required-mark">*</span></label>
+              <input type="text" id="custName" name="custName" placeholder="e.g., Rahul Sharma" autocomplete="name">
+              <p class="field-error" id="errName" role="alert"></p>
+            </div>
+
+            <div class="form-field">
+              <label for="custPhone">Mobile Number <span class="required-mark">*</span></label>
+              <input
+                type="tel"
+                id="custPhone"
+                name="custPhone"
+                inputmode="numeric"
+                maxlength="14"
+                placeholder="10-digit mobile number"
+                autocomplete="tel"
+              >
+              <p class="field-error" id="errPhone" role="alert"></p>
+            </div>
+
+            <div class="form-field">
+              <label for="custEmail">Email Address <span class="optional-tag">(Optional — for order &amp; delivery updates)</span></label>
+              <input
+                type="email"
+                id="custEmail"
+                name="custEmail"
+                inputmode="email"
+                placeholder="e.g., name@gmail.com"
+                autocomplete="email"
+              >
+              <p class="field-error" id="errEmail" role="alert"></p>
+            </div>
+
+            <div class="form-field">
+              <label for="custAddress">Flat / Hostel / House No. &amp; Street Address <span class="required-mark">*</span></label>
+              <textarea
+                id="custAddress"
+                name="custAddress"
+                rows="2"
+                placeholder="e.g., Room 204, Green View PG, Law Gate, Phagwara"
+                autocomplete="street-address"
+              ></textarea>
+              <p class="field-error" id="errAddress" role="alert"></p>
+            </div>
+
+            <div class="form-field">
+              <label for="custLandmark">Nearby Landmark <span class="optional-tag">(Optional)</span></label>
+              <input type="text" id="custLandmark" name="custLandmark" placeholder="e.g., Near main gate / market lane">
+            </div>
+
+            <fieldset class="form-field slot-fieldset">
+              <legend>Delivery Slot</legend>
+              <div class="slot-grid">
+                <label class="slot-card">
+                  <input type="radio" name="deliverySlot" value="Within 60–90 mins" checked>
+                  <span>Within 60–90 mins</span>
+                </label>
+                <label class="slot-card">
+                  <input type="radio" name="deliverySlot" value="Evening (5 PM – 8 PM)">
+                  <span>Evening (5 PM – 8 PM)</span>
+                </label>
+                <label class="slot-card">
+                  <input type="radio" name="deliverySlot" value="Tomorrow Morning (8 AM – 11 AM)">
+                  <span>Tomorrow Morning (8 AM – 11 AM)</span>
+                </label>
+              </div>
+            </fieldset>
+
+            <div class="form-field">
+              <label for="custNote">Delivery Note <span class="optional-tag">(Optional)</span></label>
+              <input type="text" id="custNote" name="custNote" placeholder="e.g., Call at gate">
+            </div>
+
+            <div class="cod-locked-box" aria-label="Payment method Cash on Delivery only">
+              <svg class="icon cod-locked-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="3" y="6" width="18" height="12" rx="2"></rect>
+                <circle cx="12" cy="12" r="2.5"></circle>
+                <path d="M7 12h.01M17 12h.01"></path>
+              </svg>
+              <div>
+                <p class="cod-locked-title">Cash on Delivery (COD)</p>
+                <p class="cod-locked-text">Pay cash when your order is delivered at your doorstep.</p>
+              </div>
+            </div>
+
+            <p class="checkout-policy-note">
+              By placing this order you agree to our return terms: returns within <strong>5–6 hours</strong> only for undamaged, unopened/sealed items. Return pickup fee: <strong>₹10–₹15</strong>.
+            </p>
+
+            <p class="field-error" id="orderSubmitError" role="alert"></p>
+
+            <div class="checkout-actions">
+              <button type="submit" class="btn btn-primary btn-block" id="placeOrderBtn">
+                Place COD Order · ₹0
+              </button>
+              <button type="button" class="btn btn-secondary btn-block" id="backToCartBtn">
+                Back to Cart
+              </button>
+            </div>
+          </form>
+
+          <aside class="checkout-summary" aria-label="Order summary">
+            <h3 class="summary-heading">Order Summary</h3>
+            <ul class="summary-items" id="checkoutSummaryItems"></ul>
+            <div class="summary-divider"></div>
+            <div class="summary-row">
+              <span>Items Subtotal</span>
+              <span class="tabular" id="checkoutSubtotal">₹0</span>
+            </div>
+            <div class="summary-row">
+              <span>Delivery Fee</span>
+              <span class="tabular" id="checkoutDeliveryFee">₹0</span>
+            </div>
+            <div class="summary-row summary-total">
+              <span>Total Payable on Delivery</span>
+              <span class="tabular" id="checkoutTotal">₹0</span>
+            </div>
+            <p class="summary-policy-mini">Return window: 5–6 hrs (sealed &amp; undamaged items only, ₹10–₹15 pickup charge).</p>
+          </aside>
+        </div>
+      </div>
+
+      <div id="receiptView" class="receipt-view" hidden>
+        <div class="receipt-top">
+          <div class="receipt-check-wrap" aria-hidden="true">
+            <svg class="icon receipt-check" viewBox="0 0 24 24">
+              <path d="M20 6L9 17l-5-5"></path>
+            </svg>
+          </div>
+          <h2 class="receipt-title">Order Confirmed</h2>
+          <p class="receipt-store">KR Mart · Law Gate, Phagwara, Punjab · +91 93349 42768</p>
+        </div>
+
+        <div class="receipt-meta-grid" id="receiptMeta"></div>
+
+        <div class="receipt-customer" id="receiptCustomer"></div>
+
+        <div class="receipt-table-wrap">
+          <table class="receipt-table">
+            <thead>
+              <tr>
+                <th>Item</th>
+                <th class="col-qty">Qty</th>
+                <th class="col-amt">Amount</th>
+              </tr>
+            </thead>
+            <tbody id="receiptItemsBody"></tbody>
+          </table>
+        </div>
+
+        <div class="receipt-totals">
+          <div class="summary-row">
+            <span>Subtotal</span>
+            <span class="tabular" id="receiptSubtotal">₹0</span>
+          </div>
+          <div class="summary-row">
+            <span>Delivery Fee</span>
+            <span class="tabular" id="receiptDeliveryFee">₹0</span>
+          </div>
+          <div class="summary-row summary-total">
+            <span>Total Cash Payable</span>
+            <span class="tabular" id="receiptTotal">₹0</span>
+          </div>
+        </div>
+
+        <div class="cod-pill receipt-cod-pill">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3" y="6" width="18" height="12" rx="2"></rect>
+            <circle cx="12" cy="12" r="2.5"></circle>
+          </svg>
+          <span>Cash on Delivery — Pay on arrival</span>
+        </div>
+
+        <p class="receipt-policy-note">Return Policy: Within 5–6 hours of delivery for undamaged, sealed/unopened items only. Return pickup charge: ₹10–₹15.</p>
+        <p class="receipt-note">Keep your Order ID ready at delivery.</p>
+
+        <div class="receipt-actions">
+          <button type="button" class="btn btn-secondary" id="printReceiptBtn">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M7 9V4h10v5"></path>
+              <rect x="4" y="9" width="16" height="8" rx="1"></rect>
+              <path d="M7 14h10v6H7z"></path>
+            </svg>
+            <span>Print Receipt</span>
+          </button>
+          <button type="button" class="btn btn-primary" id="continueShoppingBtn">Continue Shopping</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+  <!-- ===== KR Mart: Inline Cancel Button (Order Confirmed & Recent Orders) ===== -->
+<style>
+  .kr-inline-action-wrap {
+    margin-top: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-family: system-ui, -apple-system, sans-serif;
+  }
+  .kr-inline-cancel-btn {
+    border: 1px solid #b91c1c;
+    background: #fef2f2;
+    color: #b91c1c;
+    border-radius: 7px;
+    padding: 6px 12px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    line-height: 1.2;
+  }
+  .kr-inline-cancel-btn:hover {
+    background: #b91c1c;
+    color: #fff;
+  }
+  .kr-inline-return-btn {
+    border: 1px solid #1f4e3d;
+    background: #eef5f2;
+    color: #1f4e3d;
+    border-radius: 7px;
+    padding: 6px 12px;
+    font-size: 12.5px;
+    font-weight: 600;
+    cursor: pointer;
+    line-height: 1.2;
+  }
+  .kr-inline-return-btn:hover {
+    background: #1f4e3d;
+    color: #fff;
+  }
+  .kr-inline-hint {
+    font-size: 11.5px;
+    color: #5c635e;
+  }
+  .kr-inline-badge {
+    display: inline-block;
+    padding: 4px 9px;
+    border-radius: 6px;
+    font-size: 11.5px;
+    font-weight: 600;
+  }
+  .kr-inline-badge-muted {
+    background: #f1ede4;
+    color: #5c635e;
+  }
+  .kr-inline-badge-info {
+    background: #eff6ff;
+    color: #1d4ed8;
+  }
+  #krQuickCancelBackdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    background: rgba(0, 0, 0, 0.55);
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    font-family: system-ui, -apple-system, sans-serif;
+  }
+  #krQuickCancelBackdrop.open {
+    display: flex;
+  }
+  .kr-qc-box {
+    width: 100%;
+    max-width: 390px;
+    background: #faf8f3;
+    color: #1f2421;
+    border-radius: 14px;
+    padding: 20px;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.3);
+  }
+  .kr-qc-box h3 {
+    margin: 0 0 6px;
+    font-size: 18px;
+    color: #991b1b;
+  }
+  .kr-qc-order-tag {
+    display: inline-block;
+    margin-bottom: 12px;
+    padding: 4px 10px;
+    background: #f1ede4;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .kr-qc-box label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    margin: 10px 0 4px;
+  }
+  .kr-qc-box input,
+  .kr-qc-box select {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 10px 12px;
+    border: 1px solid #d5cfc3;
+    border-radius: 8px;
+    background: #fff;
+    font: inherit;
+    font-size: 14px;
+  }
+  .kr-qc-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 14px;
+  }
+  .kr-qc-actions button {
+    flex: 1;
+    padding: 11px;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .kr-qc-keep {
+    border: 1px solid #d5cfc3;
+    background: #fff;
+    color: #1f2421;
+  }
+  .kr-qc-confirm {
+    border: 0;
+    background: #b91c1c;
+    color: #fff;
+  }
+  .kr-qc-confirm:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+  #krQcMsg {
+    margin-top: 10px;
+    font-size: 13px;
+    line-height: 1.4;
+  }
+  #krQcMsg.ok {
+    color: #166534;
+  }
+  #krQcMsg.err {
+    color: #b91c1c;
+  }
+</style>
+
+<div id="krQuickCancelBackdrop" role="dialog" aria-modal="true" aria-labelledby="krQcTitle">
+  <div class="kr-qc-box">
+    <h3 id="krQcTitle">Order Cancel Karein?</h3>
+    <div class="kr-qc-order-tag" id="krQcOrderTag"></div>
+    <form id="krQcForm">
+      <div id="krQcPhoneWrap">
+        <label for="krQcPhone">Registered Mobile Number (10 digits)</label>
+        <input id="krQcPhone" type="tel" maxlength="13" placeholder="98XXXXXXXX" />
+      </div>
+
+      <label for="krQcReason">Reason</label>
+      <select id="krQcReason">
+        <option value="Mood badal gaya / No longer needed">Mood badal gaya / No longer needed</option>
+        <option value="Galti se order ho gaya">Galti se order ho gaya</option>
+        <option value="Items add ya remove karne hain">Items add ya remove karne hain</option>
+        <option value="Delivery late lag rahi hai">Delivery late lag rahi hai</option>
+        <option value="Other">Other</option>
+      </select>
+
+      <div class="kr-qc-actions">
+        <button type="button" class="kr-qc-keep" id="krQcKeep">Nahi, Rakhein</button>
+        <button type="submit" class="kr-qc-confirm" id="krQcConfirm">Haan, Cancel Karein</button>
+      </div>
+      <div id="krQcMsg"></div>
+    </form>
+  </div>
+</div>
+
+<script>
+  (function () {
+    const PHONE_STORE_KEY = "kr_mart_order_phones_v1";
+    const ID_GLOBAL_RE = /\bKR-\d{4}-\d{4,6}\b/g;
+    const CACHE_TTL_MS = 5000;
+    const SKIP_TAGS = new Set(["SCRIPT", "STYLE", "INPUT", "TEXTAREA", "SELECT", "NOSCRIPT"]);
+    const INLINE_TAGS = new Set([
+      "SPAN", "STRONG", "B", "EM", "I", "SMALL", "CODE", "LABEL",
+      "A", "BUTTON", "H1", "H2", "H3", "H4", "H5", "H6",
+    ]);
+
+    const origFetch = window.fetch.bind(window);
+    const statusCache = {};
+    let activeOrderId = "";
+    let activeSavedPhone = "";
+    let closeTimer = null;
+    let scanTimer = null;
+    let fetchingStatuses = false;
+
+    const backdrop = document.getElementById("krQuickCancelBackdrop");
+    const orderTag = document.getElementById("krQcOrderTag");
+    const form = document.getElementById("krQcForm");
+    const phoneWrap = document.getElementById("krQcPhoneWrap");
+    const phoneInput = document.getElementById("krQcPhone");
+    const reasonSel = document.getElementById("krQcReason");
+    const keepBtn = document.getElementById("krQcKeep");
+    const confirmBtn = document.getElementById("krQcConfirm");
+    const msgEl = document.getElementById("krQcMsg");
+
+    function loadPhones() {
+      try {
+        const raw = localStorage.getItem(PHONE_STORE_KEY);
+        const parsed = raw ? JSON.parse(raw) : {};
+        return parsed && typeof parsed === "object" ? parsed : {};
+      } catch (_e) {
+        return {};
+      }
+    }
+
+    function savePhone(orderId, phone) {
+      try {
+        const map = loadPhones();
+        map[orderId] = phone;
+        localStorage.setItem(PHONE_STORE_KEY, JSON.stringify(map));
+      } catch (_e) {}
+    }
+
+    function extractLast10(raw) {
+      return String(raw || "").replace(/\D/g, "").slice(-10);
+    }
+
+    function uniqueIds(text) {
+      const m = String(text || "").match(ID_GLOBAL_RE) || [];
+      return Array.from(new Set(m));
+    }
+
+    function isOwnUi(el) {
+      return Boolean(
+        el && el.closest(".kr-inline-action-wrap, #krQuickCancelBackdrop, #krRetBackdrop, #krCancelBackdrop")
+      );
+    }
+
+    // Order place hote hi phone number safely browser mein save kar lein
+    window.fetch = async function (input, init) {
+      let isCreateOrder = false;
+      let capturedPhone = "";
+      try {
+        const urlStr = typeof input === "string" ? input : (input && input.url) || "";
+        const method = String((init && init.method) || (input && input.method) || "GET").toUpperCase();
+        if (method === "POST" && new URL(urlStr, window.location.origin).pathname === "/api/orders") {
+          isCreateOrder = true;
+          if (init && typeof init.body === "string") {
+            const parsed = JSON.parse(init.body);
+            capturedPhone = extractLast10(parsed && parsed.customer && parsed.customer.phone);
+          }
+        }
+      } catch (_e) {}
+
+      const res = await origFetch(input, init);
+      if (isCreateOrder && res.ok) {
+        res.clone().json().then((data) => {
+          if (data && data.ok && data.orderId) {
+            if (capturedPhone.length === 10) savePhone(data.orderId, capturedPhone);
+            statusCache[data.orderId] = {
+              status: data.status || "Confirmed — COD Pending",
+              ts: Date.now(),
+            };
+            scheduleScan(200);
+            scheduleScan(900);
+          }
+        }).catch(() => {});
+      }
+      return res;
+    };
+
+    function openCancelPopup(orderId) {
+      if (closeTimer) {
+        clearTimeout(closeTimer);
+        closeTimer = null;
+      }
+      activeOrderId = orderId;
+      activeSavedPhone = loadPhones()[orderId] || "";
+
+      orderTag.textContent = `Order ID: ${orderId}`;
+      msgEl.textContent = "";
+      msgEl.className = "";
+      confirmBtn.disabled = false;
+      confirmBtn.textContent = "Haan, Cancel Karein";
+
+      if (activeSavedPhone.length === 10) {
+        phoneWrap.style.display = "none";
+        phoneInput.required = false;
+      } else {
+        phoneWrap.style.display = "block";
+        phoneInput.required = true;
+        phoneInput.value = "";
+      }
+
+      backdrop.classList.add("open");
+    }
+
+    function closeCancelPopup() {
+      if (closeTimer) {
+        clearTimeout(closeTimer);
+        closeTimer = null;
+      }
+      backdrop.classList.remove("open");
+    }
+
+    keepBtn.addEventListener("click", closeCancelPopup);
+    backdrop.addEventListener("click", (e) => {
+      if (e.target === backdrop) closeCancelPopup();
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeCancelPopup();
+    });
+
+    function renderActionBar(wrap, orderId, status) {
+      if (wrap.dataset.krRenderedStatus === status) return;
+      wrap.dataset.krRenderedStatus = status;
+      wrap.innerHTML = "";
+
+      if (status === "Confirmed — COD Pending") {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "kr-inline-cancel-btn";
+        btn.textContent = "Cancel Order";
+        btn.addEventListener("click", () => openCancelPopup(orderId));
+
+        const hint = document.createElement("span");
+        hint.className = "kr-inline-hint";
+        hint.textContent = "Dispatch se pehle cancel kar sakte hain";
+
+        wrap.appendChild(btn);
+        wrap.appendChild(hint);
+      } else if (status === "Cancelled") {
+        const badge = document.createElement("span");
+        badge.className = "kr-inline-badge kr-inline-badge-muted";
+        badge.textContent = "Order Cancelled";
+        wrap.appendChild(badge);
+      } else if (status === "Out for Delivery") {
+        const badge = document.createElement("span");
+        badge.className = "kr-inline-badge kr-inline-badge-info";
+        badge.textContent = "Out for delivery — cancel ke liye call karein";
+        wrap.appendChild(badge);
+      } else if (status === "Delivered — Done") {
+        if (typeof window.openKrReturnModal === "function") {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "kr-inline-return-btn";
+          btn.textContent = "Return Order";
+          btn.addEventListener("click", () => {
+            window.openKrReturnModal(orderId, loadPhones()[orderId] || "");
+          });
+          wrap.appendChild(btn);
+        }
+      } else if (status === "Returned") {
+        const badge = document.createElement("span");
+        badge.className = "kr-inline-badge kr-inline-badge-muted";
+        badge.textContent = "Returned";
+        wrap.appendChild(badge);
+      }
+    }
+
+    function updateAllBarsForOrder(orderId, status) {
+      document
+        .querySelectorAll(`.kr-inline-action-wrap[data-kr-order-id="${orderId}"]`)
+        .forEach((w) => renderActionBar(w, orderId, status));
+    }
+
+    function findCardContainer(textNode, orderId) {
+      let el = textNode.parentElement;
+      if (!el || SKIP_TAGS.has(el.tagName) || isOwnUi(el)) return null;
+
+      while (el && el.parentElement && INLINE_TAGS.has(el.tagName)) {
+        el = el.parentElement;
+      }
+      if (!el || el === document.body || el === document.documentElement || isOwnUi(el)) {
+        return null;
+      }
+
+      let target = el;
+      let curr = el.parentElement;
+      let steps = 0;
+      while (curr && curr !== document.body && curr.tagName !== "MAIN" && steps < 4) {
+        if (uniqueIds(curr.textContent).length !== 1) break;
+        const cls = typeof curr.className === "string" ? curr.className : "";
+        if (
+          curr.tagName === "LI" ||
+          curr.tagName === "ARTICLE" ||
+          /order|card|confirm|receipt|summary|entry|history/i.test(cls)
+        ) {
+          target = curr;
+        }
+        curr = curr.parentElement;
+        steps += 1;
+      }
+
+      if (target.closest("button, a")) return null;
+      if (uniqueIds(target.textContent).length !== 1) return null;
+      if (target.querySelector(`.kr-inline-action-wrap[data-kr-order-id="${orderId}"]`)) {
+        return null;
+      }
+      return target;
+    }
+
+    async function fetchMissingStatuses(ids) {
+      if (fetchingStatuses || ids.length === 0) return;
+      fetchingStatuses = true;
+      try {
+        const res = await origFetch(
+          `/api/orders/statuses?ids=${encodeURIComponent(ids.slice(0, 25).join(","))}`
+        );
+        if (!res.ok) return;
+        const data = await res.json();
+        const map = (data && data.statuses) || {};
+        const now = Date.now();
+        ids.forEach((id) => {
+          const st = map[id] || "__missing__";
+          statusCache[id] = { status: st, ts: now };
+          updateAllBarsForOrder(id, st);
+        });
+      } catch (_e) {
+      } finally {
+        fetchingStatuses = false;
+      }
+    }
+
+    function scanAndInject() {
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      const found = [];
+      let node;
+      while ((node = walker.nextNode())) {
+        if (!node.nodeValue || !node.nodeValue.includes("KR-")) continue;
+        const ids = uniqueIds(node.nodeValue);
+        if (ids.length === 1) found.push({ node, orderId: ids[0] });
+      }
+
+      found.forEach(({ node: textNode, orderId }) => {
+        const container = findCardContainer(textNode, orderId);
+        if (!container) return;
+        const wrap = document.createElement("div");
+        wrap.className = "kr-inline-action-wrap";
+        wrap.dataset.krOrderId = orderId;
+        container.appendChild(wrap);
+      });
+
+      const now = Date.now();
+      const idsToFetch = [];
+      const seen = new Set();
+      document.querySelectorAll(".kr-inline-action-wrap[data-kr-order-id]").forEach((wrap) => {
+        const orderId = wrap.dataset.krOrderId;
+        const cached = statusCache[orderId];
+        if (cached && now - cached.ts < CACHE_TTL_MS) {
+          renderActionBar(wrap, orderId, cached.status);
+        } else if (!seen.has(orderId)) {
+          seen.add(orderId);
+          idsToFetch.push(orderId);
+        }
+      });
+
+      if (idsToFetch.length > 0) {
+        fetchMissingStatuses(idsToFetch);
+      }
+    }
+
+    function scheduleScan(delay) {
+      if (scanTimer) clearTimeout(scanTimer);
+      scanTimer = setTimeout(scanAndInject, delay || 200);
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!activeOrderId) return;
+
+      const phone =
+        activeSavedPhone.length === 10
+          ? activeSavedPhone
+          : extractLast10(phoneInput.value);
+
+      if (phone.length !== 10) {
+        msgEl.className = "err";
+        msgEl.textContent = "Valid 10-digit mobile number daalein.";
+        return;
+      }
+
+      msgEl.textContent = "";
+      msgEl.className = "";
+      confirmBtn.disabled = true;
+      confirmBtn.textContent = "Cancelling...";
+
+      try {
+        const res = await origFetch(
+          `/api/orders/${encodeURIComponent(activeOrderId)}/cancel`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              phone,
+              reason: reasonSel.value,
+            }),
+          }
+        );
+
+        const contentType = res.headers.get("content-type") || "";
+        if (!contentType.includes("application/json")) {
+          msgEl.className = "err";
+          msgEl.textContent =
+            res.status === 404
+              ? "server.js mein cancel route add karke server restart karein."
+              : "Server se sahi response nahi aaya.";
+          confirmBtn.disabled = false;
+          confirmBtn.textContent = "Haan, Cancel Karein";
+          return;
+        }
+
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          msgEl.className = "err";
+          msgEl.textContent = data.error || "Order cancel nahi ho saka.";
+          confirmBtn.disabled = false;
+          confirmBtn.textContent = "Haan, Cancel Karein";
+          return;
+        }
+
+        savePhone(activeOrderId, phone);
+        statusCache[activeOrderId] = { status: "Cancelled", ts: Date.now() };
+        updateAllBarsForOrder(activeOrderId, "Cancelled");
+
+        msgEl.className = "ok";
+        msgEl.textContent = "Order cancel ho gaya hai. Confirmation email bhej di gayi hai.";
+        confirmBtn.textContent = "Cancelled";
+        closeTimer = setTimeout(closeCancelPopup, 1600);
+      } catch (_e) {
+        msgEl.className = "err";
+        msgEl.textContent = "Server se connection nahi ho saka. Dubara try karein.";
+        confirmBtn.disabled = false;
+        confirmBtn.textContent = "Haan, Cancel Karein";
+      }
+    });
+
+    const observer = new MutationObserver((mutations) => {
+      const relevant = mutations.some((m) => {
+        if (m.target && m.target.nodeType === 1 && isOwnUi(m.target)) return false;
+        return Array.from(m.addedNodes).some((n) => {
+          if (n.nodeType === 1 && isOwnUi(n)) return false;
+          return true;
+        });
+      });
+      if (relevant) scheduleScan(200);
+    });
+
+    observer.observe(document.body, { childList: true, subtree: true });
+    scheduleScan(300);
+  })();
+</script>
+<!-- ===== End Inline Cancel Button ===== -->
+
+</body>
+</html>
