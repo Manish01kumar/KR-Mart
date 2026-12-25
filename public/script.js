@@ -3,6 +3,8 @@
    Endpoints:
      POST /api/orders                  -> place COD order
      GET  /api/orders/statuses?ids=... -> live status sync
+     POST /api/orders/:id/cancel       -> cancel order
+     POST /api/orders/:id/return-request -> return order
    Payment: Cash on Delivery (COD) only.
    ========================================================= */
 
@@ -535,6 +537,87 @@ function formatOrderDate(isoString) {
   });
 }
 
+async function handleCancelOrder(order) {
+  const reason = prompt(`Order ${order.orderId} cancel karne ka reason (optional):`, "Changed my mind");
+  if (reason === null) return;
+
+  try {
+    const response = await fetch(`/api/orders/${encodeURIComponent(order.orderId)}/cancel`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        phone: order.customer?.phone || "",
+        reason: reason.trim() || "Cancelled by customer",
+      }),
+    });
+
+    const data = await response.json();
+    if (!response.ok || !data.ok) {
+      alert(data.error || "Order cancel nahi ho paya.");
+      return;
+    }
+
+    const updated = loadOrders().map((o) =>
+      o.orderId === order.orderId ? { ...o, status: "Cancelled" } : o
+    );
+    saveOrders(updated);
+    renderOrdersDrawer();
+    alert(data.message || `Order ${order.orderId} cancel ho gaya hai.`);
+  } catch {
+    alert("Network error. Kripya thodi der baad try karein.");
+  }
+}
+
+async function handleReturnOrder(order) {
+  const choice = prompt(
+    `Return reason chunein (number type karein):\n` +
+      `1. Damaged / Broken Item\n` +
+      `2. Wrong Item Received\n` +
+      `3. Expired / Quality Issue\n` +
+      `4. Unopened / Sealed Item Return\n` +
+      `5. Other`,
+    "1"
+  );
+  if (choice === null) return;
+
+  const reasonsMap = {
+    "1": "Damaged / Broken Item",
+    "2": "Wrong Item Received",
+    "3": "Expired / Quality Issue",
+    "4": "Unopened / Sealed Item Return",
+    "5": "Other",
+  };
+  const reason = reasonsMap[choice.trim()] || "Other";
+  const note = prompt("Koi extra note (optional):", "") || "";
+
+  try {
+    const response = await fetch(`/api/orders/${encodeURIComponent(order.orderId)}/return-request`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        phone: order.customer?.phone || "",
+        reason,
+        note: note.trim(),
+      }),
+    });
+
+    const data = await response.json();
+    if (!response.ok || !data.ok) {
+      alert(data.error || "Return request submit nahi ho payi.");
+      return;
+    }
+
+    const updated = loadOrders().map((o) =>
+      o.orderId === order.orderId ? { ...o, returnRequested: true } : o
+    );
+    saveOrders(updated);
+    renderOrdersDrawer();
+    alert(`${data.message}\n${data.pickupFeeNote || ""}`);
+  } catch {
+    alert("Network error. Kripya thodi der baad try karein.");
+  }
+}
+
 function renderOrdersDrawer() {
   const orders = loadOrders();
   dom.ordersListContainer.innerHTML = "";
@@ -558,6 +641,8 @@ function renderOrdersDrawer() {
     const count = Array.isArray(order.items)
       ? order.items.reduce((sum, item) => sum + Number(item.qty || 0), 0)
       : 0;
+    const status = order.status || "Confirmed — COD Pending";
+
     const card = document.createElement("article");
     card.className = "order-card";
     card.innerHTML = `
@@ -570,8 +655,43 @@ function renderOrdersDrawer() {
       </div>
       <p class="order-meta">${count} ${count === 1 ? "item" : "items"} · ${escapeHtml(order.slot || "")}</p>
       <p class="order-meta">${escapeHtml(order.customer?.name || "")} · ${escapeHtml(order.customer?.phone || "")}</p>
-      <span class="order-status-badge">${escapeHtml(order.status || "Confirmed — COD Pending")}</span>
+      <span class="order-status-badge">${escapeHtml(status)}</span>
     `;
+
+    const actionsDiv = document.createElement("div");
+    actionsDiv.style.marginTop = "10px";
+    actionsDiv.style.display = "flex";
+    actionsDiv.style.gap = "8px";
+
+    if (status === "Confirmed — COD Pending") {
+      const cancelBtn = document.createElement("button");
+      cancelBtn.type = "button";
+      cancelBtn.className = "btn btn-secondary";
+      cancelBtn.style.fontSize = "12px";
+      cancelBtn.style.padding = "6px 10px";
+      cancelBtn.textContent = "Cancel Order";
+      cancelBtn.addEventListener("click", () => handleCancelOrder(order));
+      actionsDiv.appendChild(cancelBtn);
+    } else if (status === "Delivered — Done") {
+      const returnBtn = document.createElement("button");
+      returnBtn.type = "button";
+      returnBtn.className = "btn btn-secondary";
+      returnBtn.style.fontSize = "12px";
+      returnBtn.style.padding = "6px 10px";
+      if (order.returnRequested) {
+        returnBtn.textContent = "Return Requested";
+        returnBtn.disabled = true;
+      } else {
+        returnBtn.textContent = "Return Order";
+        returnBtn.addEventListener("click", () => handleReturnOrder(order));
+      }
+      actionsDiv.appendChild(returnBtn);
+    }
+
+    if (actionsDiv.children.length > 0) {
+      card.appendChild(actionsDiv);
+    }
+
     dom.ordersListContainer.appendChild(card);
   });
 }
