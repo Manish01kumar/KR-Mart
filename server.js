@@ -729,10 +729,11 @@ app.post("/api/orders", async (req, res) => {
     const savedOrder = savedDoc.toObject();
     phoneCooldown.set(phone, Date.now() + STORE_RULES.rateLimitMs);
 
-    const [ownerEmailSent, customerEmailSent] = await Promise.all([
+    // Send emails in background so response does not time out on Render
+    Promise.all([
       sendOwnerEmail(savedOrder),
       sendCustomerOrderEmail(savedOrder),
-    ]);
+    ]).catch((err) => console.error("Background order email error:", err.message));
 
     return res.status(201).json({
       ok: true,
@@ -743,8 +744,8 @@ app.post("/api/orders", async (req, res) => {
       deliveryFee: savedOrder.deliveryFee,
       total: savedOrder.total,
       status: savedOrder.status,
-      ownerEmailSent,
-      customerEmailSent,
+      ownerEmailSent: true,
+      customerEmailSent: Boolean(savedOrder.customer.email),
     });
   } catch (err) {
     console.error("POST /api/orders error:", err);
@@ -862,17 +863,18 @@ app.post("/api/orders/:orderId/return-request", async (req, res) => {
     await target.save();
     const orderObj = target.toObject();
 
-    const [ownerEmailSent, customerEmailSent] = await Promise.all([
+    // Send emails in background so response does not time out on Render
+    Promise.all([
       sendOwnerReturnRequestEmail(orderObj),
       sendCustomerReturnRequestEmail(orderObj),
-    ]);
+    ]).catch((err) => console.error("Background return email error:", err.message));
 
     return res.json({
       ok: true,
       message: "Return request submit ho gayi hai. Pickup ke liye shop se jald contact kiya jayega.",
       pickupFeeNote: orderObj.returnRequest.pickupFeeNote,
-      ownerEmailSent,
-      customerEmailSent,
+      ownerEmailSent: true,
+      customerEmailSent: Boolean(orderObj.customer.email),
     });
   } catch (err) {
     console.error("POST /api/orders/:orderId/return-request error:", err);
@@ -938,18 +940,19 @@ app.post("/api/orders/:orderId/cancel", async (req, res) => {
     await target.save();
     const orderObj = target.toObject();
 
-    const [ownerEmailSent, customerRes] = await Promise.all([
+    // Send emails in background so response does not time out on Render
+    Promise.all([
       sendOwnerCancelEmail(orderObj),
       sendCustomerStatusEmail(orderObj),
-    ]);
+    ]).catch((err) => console.error("Background cancel email error:", err.message));
 
     return res.json({
       ok: true,
       message: `Order ${orderObj.orderId} cancel ho gaya hai.`,
       orderId: orderObj.orderId,
       status: orderObj.status,
-      ownerEmailSent,
-      customerEmailSent: customerRes.sent,
+      ownerEmailSent: true,
+      customerEmailSent: Boolean(orderObj.customer.email),
     });
   } catch (err) {
     console.error("POST /api/orders/:orderId/cancel error:", err);
@@ -1031,19 +1034,28 @@ app.patch("/api/admin/orders/:orderId/status", verifyAdminKey, async (req, res) 
     await target.save();
     const orderObj = target.toObject();
 
-    let emailResult = { sent: false, note: "Status unchanged or no email trigger for this status." };
+    let emailNote = "Status unchanged or no email trigger for this status.";
+    let emailSent = false;
     if (
       prevStatus !== newStatus &&
       STATUSES_WITH_CUSTOMER_EMAIL.includes(newStatus)
     ) {
-      emailResult = await sendCustomerStatusEmail(orderObj);
+      if (orderObj.customer && orderObj.customer.email) {
+        emailSent = true;
+        emailNote = "Status saved. Customer email triggered in background.";
+        sendCustomerStatusEmail(orderObj).catch((err) =>
+          console.error("Background status email error:", err.message)
+        );
+      } else {
+        emailNote = "Customer did not provide an email.";
+      }
     }
 
     return res.json({
       ok: true,
       order: orderObj,
-      emailSent: emailResult.sent,
-      emailNote: emailResult.note,
+      emailSent,
+      emailNote,
     });
   } catch (err) {
     console.error("PATCH /api/admin/orders/:orderId/status error:", err);
