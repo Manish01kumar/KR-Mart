@@ -27,6 +27,11 @@ jobs:
           distribution: "temurin"
           java-version: "21"
 
+      - name: Setup Python (for logo resizing)
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
       - name: Check owner-app files exist
         run: |
           test -f owner-app/capacitor.config.json
@@ -56,6 +61,148 @@ jobs:
       - name: Generate Android project
         working-directory: owner-app
         run: npx cap add android
+
+      - name: Apply status-bar safe-area fix (MainActivity.java)
+        run: |
+          mkdir -p owner-app/android/app/src/main/java/com/krmart/owner
+          cat <<'EOF' > owner-app/android/app/src/main/java/com/krmart/owner/MainActivity.java
+          package com.krmart.owner;
+
+          import android.graphics.Color;
+          import android.os.Bundle;
+          import android.view.View;
+          import androidx.core.graphics.Insets;
+          import androidx.core.view.ViewCompat;
+          import androidx.core.view.WindowCompat;
+          import androidx.core.view.WindowInsetsCompat;
+          import androidx.core.view.WindowInsetsControllerCompat;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+
+                  WindowInsetsControllerCompat controller =
+                      WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+                  if (controller != null) {
+                      controller.setAppearanceLightStatusBars(true);
+                      controller.setAppearanceLightNavigationBars(true);
+                  }
+
+                  View rootView = findViewById(android.R.id.content);
+                  if (rootView != null) {
+                      rootView.setBackgroundColor(Color.parseColor("#FAF8F3"));
+                      ViewCompat.setOnApplyWindowInsetsListener(rootView, (v, windowInsets) -> {
+                          Insets bars = windowInsets.getInsets(
+                              WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout()
+                          );
+                          Insets ime = windowInsets.getInsets(WindowInsetsCompat.Type.ime());
+                          int bottom = Math.max(bars.bottom, ime.bottom);
+                          v.setPadding(bars.left, bars.top, bars.right, bottom);
+                          return WindowInsetsCompat.CONSUMED;
+                      });
+                      ViewCompat.requestApplyInsets(rootView);
+                  }
+              }
+          }
+          EOF
+
+      - name: Apply custom app logo (from owner-app/assets/)
+        run: |
+          LOGO_FILE=$(python - <<'PY'
+          import os
+          d = "owner-app/assets"
+          if os.path.isdir(d):
+              exts = (".png", ".webp", ".jpg", ".jpeg")
+              files = sorted(f for f in os.listdir(d) if f.lower().endswith(exts) and os.path.isfile(os.path.join(d, f)))
+              if files:
+                  print(os.path.join(d, files[0]))
+          PY
+          )
+          if [ -z "$LOGO_FILE" ]; then
+            echo "No logo image found in owner-app/assets/; keeping default icon."
+            exit 0
+          fi
+          echo "Using logo file: $LOGO_FILE"
+          python -m pip install --quiet pillow
+          LOGO_FILE="$LOGO_FILE" python - <<'PY'
+          import os
+          from PIL import Image, ImageChops, ImageDraw
+
+          logo_path = os.environ["LOGO_FILE"]
+          raw = Image.open(logo_path).convert("RGBA")
+          white_base = Image.new("RGBA", raw.size, (255, 255, 255, 255))
+          white_base.alpha_composite(raw)
+
+          # Extra white margin trim karke clean square banayein (logo bada aur crisp dikhe)
+          bg_rgb = Image.new("RGB", white_base.size, (255, 255, 255))
+          diff = ImageChops.difference(white_base.convert("RGB"), bg_rgb)
+          mask = diff.convert("L").point(lambda x: 255 if x > 18 else 0)
+          bbox = mask.getbbox()
+          cropped = white_base.crop(bbox) if bbox else white_base
+
+          cw, ch = cropped.size
+          side = int(max(cw, ch) * 1.25)
+          sq = Image.new("RGBA", (side, side), (255, 255, 255, 255))
+          sq.alpha_composite(cropped, ((side - cw) // 2, (side - ch) // 2))
+
+          BG_HEX = "#FFFFFF"
+          res_dir = "owner-app/android/app/src/main/res"
+
+          densities = {
+              "mipmap-mdpi": (48, 108),
+              "mipmap-hdpi": (72, 162),
+              "mipmap-xhdpi": (96, 216),
+              "mipmap-xxhdpi": (144, 324),
+              "mipmap-xxxhdpi": (192, 432),
+          }
+
+          for folder, (icon_px, fg_px) in densities.items():
+              out_dir = os.path.join(res_dir, folder)
+              os.makedirs(out_dir, exist_ok=True)
+
+              base = sq.resize((icon_px, icon_px), Image.Resampling.LANCZOS)
+              base.convert("RGB").save(os.path.join(out_dir, "ic_launcher.png"), "PNG")
+
+              round_mask = Image.new("L", (icon_px, icon_px), 0)
+              ImageDraw.Draw(round_mask).ellipse((0, 0, icon_px - 1, icon_px - 1), fill=255)
+              round_img = Image.new("RGBA", (icon_px, icon_px), (0, 0, 0, 0))
+              round_img.paste(base, (0, 0), round_mask)
+              round_img.save(os.path.join(out_dir, "ic_launcher_round.png"), "PNG")
+
+              fg = Image.new("RGBA", (fg_px, fg_px), (0, 0, 0, 0))
+              inner_px = int(round(fg_px * 0.72))
+              inner = sq.resize((inner_px, inner_px), Image.Resampling.LANCZOS)
+              offset = (fg_px - inner_px) // 2
+              fg.alpha_composite(inner, (offset, offset))
+              fg.save(os.path.join(out_dir, "ic_launcher_foreground.png"), "PNG")
+
+          bg_xml = os.path.join(res_dir, "values", "ic_launcher_background.xml")
+          os.makedirs(os.path.dirname(bg_xml), exist_ok=True)
+          with open(bg_xml, "w", encoding="utf-8") as f:
+              f.write(
+                  '<?xml version="1.0" encoding="utf-8"?>\n'
+                  '<resources>\n'
+                  f'    <color name="ic_launcher_background">{BG_HEX}</color>\n'
+                  '</resources>\n'
+              )
+
+          anydpi_dir = os.path.join(res_dir, "mipmap-anydpi-v26")
+          os.makedirs(anydpi_dir, exist_ok=True)
+          adaptive_xml = (
+              '<?xml version="1.0" encoding="utf-8"?>\n'
+              '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
+              '    <background android:drawable="@color/ic_launcher_background"/>\n'
+              '    <foreground android:drawable="@mipmap/ic_launcher_foreground"/>\n'
+              '</adaptive-icon>\n'
+          )
+          for name in ("ic_launcher.xml", "ic_launcher_round.xml"):
+              with open(os.path.join(anydpi_dir, name), "w", encoding="utf-8") as f:
+                  f.write(adaptive_xml)
+
+          print("Custom KR Mart Owner logo applied from", logo_path)
+          PY
 
       - name: Write google-services.json from GitHub Secret
         env:
