@@ -2,6 +2,8 @@
    KR MART — NODE.JS + EXPRESS 5 + MONGODB ATLAS BACKEND
    Orders & Products stored in MongoDB Atlas (via Mongoose)
    Email alerts via Brevo HTTPS API (300/day free tier)
+   Owner Auth via Signed HttpOnly Session Cookie
+   Push Notifications via Firebase Cloud Messaging (FCM)
    CORS enabled for Render web + Capacitor Android APK
    ========================================================= */
 
@@ -14,8 +16,17 @@ const mongoose = require("mongoose");
 const path = require("path");
 const crypto = require("crypto");
 
+let firebaseAdmin = null;
+try {
+  firebaseAdmin = require("firebase-admin");
+} catch {
+  console.warn("[FCM] firebase-admin install nahi hai. Run: npm install firebase-admin");
+}
+
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
+
+app.set("trust proxy", 1);
 
 const STORE_RULES = {
   storeName: "KR Mart",
@@ -149,8 +160,22 @@ const orderSchema = new mongoose.Schema(
   }
 );
 
+const deviceTokenSchema = new mongoose.Schema(
+  {
+    token: { type: String, required: true, unique: true, index: true, trim: true },
+    platform: { type: String, default: "android", trim: true },
+    username: { type: String, default: "", trim: true },
+    lastSeenAt: { type: Date, default: Date.now },
+  },
+  {
+    timestamps: true,
+    versionKey: false,
+  }
+);
+
 const Product = mongoose.model("Product", productSchema);
 const Order = mongoose.model("Order", orderSchema);
+const DeviceToken = mongoose.model("DeviceToken", deviceTokenSchema);
 const phoneCooldown = new Map();
 
 async function seedDefaultProducts() {
@@ -158,6 +183,110 @@ async function seedDefaultProducts() {
   if (count > 0) return;
   await Product.insertMany(DEFAULT_PRODUCTS.map((p) => ({ ...p, active: true })));
   console.log(`Seeded ${DEFAULT_PRODUCTS.length} default KR Mart products into MongoDB.`);
+}
+
+/* ---------------- FIREBASE CLOUD MESSAGING (FCM) ---------------- */
+let fcmMessaging = null;
+
+function initFirebase() {
+  if (!firebaseAdmin) return;
+  const raw = String(process.env.FIREBASE_SERVICE_ACCOUNT || "").trim();
+  if (!raw) {
+    console.warn("[FCM skipped] Set FIREBASE_SERVICE_ACCOUNT in Render Environment Variables.");
+    return;
+  }
+
+  try {
+    const serviceAccount = JSON.parse(raw);
+    if (typeof serviceAccount.private_key === "string") {
+      serviceAccount.private_key = serviceAccount.private_key.replace(/\\n/g, "\n");
+    }
+    if (!firebaseAdmin.apps.length) {
+      firebaseAdmin.initializeApp({
+        credential: firebaseAdmin.credential.cert(serviceAccount),
+      });
+    }
+    fcmMessaging = firebaseAdmin.messaging();
+    console.log("Firebase Cloud Messaging (FCM) initialized!");
+  } catch (err) {
+    console.error("Firebase init error:", err.message);
+  }
+}
+
+async function sendOwnerPushNotification({ title, body, data, tag }) {
+  if (!fcmMessaging) {
+    return { sent: 0, totalTokens: 0, note: "Firebase not configured." };
+  }
+
+  try {
+    const docs = await DeviceToken.find({}, { token: 1, _id: 0 }).lean();
+    const tokens = docs.map((d) => d.token).filter(Boolean).slice(0, 500);
+    if (tokens.length === 0) {
+      return { sent: 0, totalTokens: 0, note: "No owner device registered yet." };
+    }
+
+    const stringData = {};
+    if (data && typeof data === "object") {
+      for (const [k, v] of Object.entries(data)) {
+        stringData[k] = String(v ?? "");
+      }
+    }
+
+    const message = {
+      tokens,
+      notification: {
+        title: String(title || STORE_RULES.storeName),
+        body: String(body || ""),
+      },
+      data: stringData,
+      android: {
+        priority: "high",
+        notification: {
+          channelId: "orders",
+          sound: "default",
+          ...(tag ? { tag: String(tag) } : {}),
+        },
+      },
+    };
+
+    const resp = await fcmMessaging.sendEachForMulticast(message);
+    const invalidTokens = [];
+    let firstError = "";
+
+    resp.responses.forEach((r, idx) => {
+      if (!r.success && r.error) {
+        if (!firstError) firstError = r.error.message || r.error.code || "Unknown FCM error";
+        const code = r.error.code || "";
+        if (
+          code === "messaging/registration-token-not-registered" ||
+          code === "messaging/invalid-registration-token" ||
+          code === "messaging/invalid-argument"
+        ) {
+          invalidTokens.push(tokens[idx]);
+        }
+      }
+    });
+
+    if (invalidTokens.length > 0) {
+      await DeviceToken.deleteMany({ token: { $in: invalidTokens } });
+    }
+
+    if (resp.failureCount > 0) {
+      console.warn(
+        `[FCM] sent=${resp.successCount}, failed=${resp.failureCount}, firstError=${firstError}`
+      );
+    }
+
+    return {
+      sent: resp.successCount,
+      failed: resp.failureCount,
+      totalTokens: tokens.length,
+      note: resp.successCount > 0 ? "Push notification sent." : firstError || "Push failed.",
+    };
+  } catch (err) {
+    console.error("FCM send error:", err.message);
+    return { sent: 0, totalTokens: 0, note: err.message };
+  }
 }
 
 /* ---------------- BREVO HTTPS EMAIL SETUP ---------------- */
@@ -575,7 +704,15 @@ async function sendOwnerCancelEmail(order) {
   });
 }
 
-/* ---------------- HELPERS & AUTH ---------------- */
+/* ---------------- HELPERS & OWNER SESSION AUTH ---------------- */
+const SESSION_COOKIE = "kr_owner_session";
+const SHORT_TTL_MS = 12 * 60 * 60 * 1000; // 12 ghante
+const LONG_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 din
+
+const loginAttempts = new Map();
+const MAX_LOGIN_ATTEMPTS = 8;
+const BLOCK_DURATION_MS = 15 * 60 * 1000;
+
 function normalizeIndianPhone(raw) {
   let digits = String(raw || "").replace(/[\s\-()]/g, "");
   if (digits.startsWith("+91")) digits = digits.slice(3);
@@ -612,27 +749,96 @@ function sanitizeTint(raw) {
   return /^#[0-9a-fA-F]{6}$/.test(val) ? val.toUpperCase() : "#F2ECE0";
 }
 
-function verifyAdminKey(req, res, next) {
-  const configuredKey = String(process.env.ADMIN_KEY || "").trim();
-  if (!configuredKey || configuredKey === "change_this_to_a_strong_password") {
-    return res.status(503).json({
-      ok: false,
-      error: "Please set a strong ADMIN_KEY inside your environment variables first.",
-    });
-  }
+function safeEqual(a, b) {
+  const hashA = crypto.createHash("sha256").update(String(a ?? "")).digest();
+  const hashB = crypto.createHash("sha256").update(String(b ?? "")).digest();
+  return crypto.timingSafeEqual(hashA, hashB);
+}
 
-  const providedKey = String(req.get("x-admin-key") || "").trim();
-  if (!providedKey) {
-    return res.status(401).json({ ok: false, error: "Admin password required." });
-  }
+function getOwnerAuthConfig() {
+  const username = String(process.env.ADMIN_USERNAME || "").trim();
+  const password = String(process.env.ADMIN_PASSWORD || "");
+  const secret = String(process.env.ADMIN_SESSION_SECRET || "").trim();
+  if (!username || !password || !secret) return null;
+  return { username, password, secret };
+}
 
-  const expectedHash = crypto.createHash("sha256").update(configuredKey).digest();
-  const actualHash = crypto.createHash("sha256").update(providedKey).digest();
-  if (!crypto.timingSafeEqual(expectedHash, actualHash)) {
-    return res.status(401).json({ ok: false, error: "Incorrect admin password." });
+function getCookie(req, name) {
+  const raw = req.headers.cookie || "";
+  for (const part of raw.split(";")) {
+    const idx = part.indexOf("=");
+    if (idx === -1) continue;
+    if (part.slice(0, idx).trim() === name) {
+      try {
+        return decodeURIComponent(part.slice(idx + 1).trim());
+      } catch {
+        return "";
+      }
+    }
   }
+  return "";
+}
 
-  next();
+function isHttpsRequest(req) {
+  return req.secure || req.headers["x-forwarded-proto"] === "https";
+}
+
+function getClientIp(req) {
+  const fwd = req.headers["x-forwarded-for"];
+  if (typeof fwd === "string" && fwd.length > 0) {
+    return fwd.split(",")[0].trim();
+  }
+  return req.ip || req.socket?.remoteAddress || "unknown";
+}
+
+function cleanExpiredLoginAttempts() {
+  const now = Date.now();
+  for (const [ip, rec] of loginAttempts.entries()) {
+    if (rec.resetAt <= now) loginAttempts.delete(ip);
+  }
+}
+
+function createSessionToken(username, secret, ttlMs) {
+  const payload = Buffer.from(
+    JSON.stringify({ u: username, exp: Date.now() + ttlMs })
+  ).toString("base64url");
+  const sig = crypto.createHmac("sha256", secret).update(payload).digest("base64url");
+  return `${payload}.${sig}`;
+}
+
+function getValidSession(req) {
+  const cfg = getOwnerAuthConfig();
+  const token = getCookie(req, SESSION_COOKIE);
+  if (!cfg || !token) return null;
+
+  const parts = token.split(".");
+  if (parts.length !== 2) return null;
+
+  const [payload, sig] = parts;
+  const expectedSig = crypto
+    .createHmac("sha256", cfg.secret)
+    .update(payload)
+    .digest("base64url");
+
+  if (!safeEqual(sig, expectedSig)) return null;
+
+  try {
+    const data = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
+    if (!data.u || !data.exp || Date.now() > data.exp) return null;
+    if (!safeEqual(data.u, cfg.username)) return null;
+    return data;
+  } catch {
+    return null;
+  }
+}
+
+function requireOwnerAuth(req, res, next) {
+  const session = getValidSession(req);
+  if (session) {
+    req.owner = session.u;
+    return next();
+  }
+  return res.status(401).json({ ok: false, error: "Login zaroori hai. Dobara login karein." });
 }
 
 function cleanExpiredCooldowns() {
@@ -665,6 +871,7 @@ app.use((req, res, next) => {
   const origin = req.headers.origin;
   if (origin && ALLOWED_ORIGINS.has(origin)) {
     res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Access-Control-Allow-Credentials", "true");
     res.setHeader("Vary", "Origin");
     res.setHeader("Access-Control-Allow-Methods", "GET,POST,PUT,PATCH,DELETE,OPTIONS");
     res.setHeader("Access-Control-Allow-Headers", "Content-Type, x-admin-key");
@@ -676,11 +883,29 @@ app.use((req, res, next) => {
 });
 
 app.use(express.json({ limit: "50kb" }));
-app.use(express.static(path.join(__dirname, "public")));
 
-app.get("/admin", (_req, res) => {
-  res.sendFile(path.join(__dirname, "public", "admin.html"));
+/* Page guards — express.static se UPAR rakhein */
+app.get("/owner-login", (req, res) => {
+  if (getValidSession(req)) return res.redirect("/admin");
+  return res.sendFile(path.join(__dirname, "public", "owner-login.html"));
 });
+
+app.get("/owner-login.html", (req, res) => {
+  if (getValidSession(req)) return res.redirect("/admin");
+  return res.sendFile(path.join(__dirname, "public", "owner-login.html"));
+});
+
+app.get("/admin", (req, res) => {
+  if (!getValidSession(req)) return res.redirect("/owner-login");
+  return res.sendFile(path.join(__dirname, "public", "admin.html"));
+});
+
+app.get("/admin.html", (req, res) => {
+  if (!getValidSession(req)) return res.redirect("/owner-login");
+  return res.sendFile(path.join(__dirname, "public", "admin.html"));
+});
+
+app.use(express.static(path.join(__dirname, "public")));
 
 /* ---------------- PUBLIC API ROUTES ---------------- */
 app.get("/api/health", (_req, res) => {
@@ -689,6 +914,8 @@ app.get("/api/health", (_req, res) => {
     service: `${STORE_RULES.storeName} API`,
     dbConnected: mongoose.connection.readyState === 1,
     emailConfigured: Boolean(getBrevoConfig()),
+    ownerAuthConfigured: Boolean(getOwnerAuthConfig()),
+    fcmConfigured: Boolean(fcmMessaging),
   });
 });
 
@@ -805,7 +1032,13 @@ app.post("/api/orders", async (req, res) => {
     Promise.all([
       sendOwnerEmail(savedOrder),
       sendCustomerOrderEmail(savedOrder),
-    ]).catch((err) => console.error("Background order email error:", err.message));
+      sendOwnerPushNotification({
+        title: `New Order ${savedOrder.orderId} — ₹${savedOrder.total}`,
+        body: `${savedOrder.customer.name} · ${savedOrder.items.length} item(s) · ${savedOrder.slot}`,
+        data: { type: "new_order", orderId: savedOrder.orderId },
+        tag: savedOrder.orderId,
+      }),
+    ]).catch((err) => console.error("Background order alert error:", err.message));
 
     return res.status(201).json({
       ok: true,
@@ -938,7 +1171,13 @@ app.post("/api/orders/:orderId/return-request", async (req, res) => {
     Promise.all([
       sendOwnerReturnRequestEmail(orderObj),
       sendCustomerReturnRequestEmail(orderObj),
-    ]).catch((err) => console.error("Background return email error:", err.message));
+      sendOwnerPushNotification({
+        title: `Return Request — ${orderObj.orderId}`,
+        body: `${orderObj.customer.name} · ${orderObj.returnRequest.reason}`,
+        data: { type: "return_request", orderId: orderObj.orderId },
+        tag: `return-${orderObj.orderId}`,
+      }),
+    ]).catch((err) => console.error("Background return alert error:", err.message));
 
     return res.json({
       ok: true,
@@ -1014,7 +1253,13 @@ app.post("/api/orders/:orderId/cancel", async (req, res) => {
     Promise.all([
       sendOwnerCancelEmail(orderObj),
       sendCustomerStatusEmail(orderObj),
-    ]).catch((err) => console.error("Background cancel email error:", err.message));
+      sendOwnerPushNotification({
+        title: `Order Cancelled — ${orderObj.orderId}`,
+        body: `${orderObj.customer.name} · ₹${orderObj.total} · ${orderObj.cancelReason}`,
+        data: { type: "order_cancelled", orderId: orderObj.orderId },
+        tag: `cancel-${orderObj.orderId}`,
+      }),
+    ]).catch((err) => console.error("Background cancel alert error:", err.message));
 
     return res.json({
       ok: true,
@@ -1030,8 +1275,151 @@ app.post("/api/orders/:orderId/cancel", async (req, res) => {
   }
 });
 
+/* ---------------- OWNER AUTH API ROUTES ---------------- */
+app.post("/api/owner/login", (req, res) => {
+  const cfg = getOwnerAuthConfig();
+  if (!cfg) {
+    return res.status(500).json({
+      ok: false,
+      error: "Server par ADMIN_USERNAME, ADMIN_PASSWORD ya ADMIN_SESSION_SECRET set nahi hai.",
+    });
+  }
+
+  cleanExpiredLoginAttempts();
+  const ip = getClientIp(req);
+  const now = Date.now();
+  const record = loginAttempts.get(ip);
+
+  if (record && now < record.resetAt && record.count >= MAX_LOGIN_ATTEMPTS) {
+    return res.status(429).json({
+      ok: false,
+      error: "Bahut zyada galat koshish. 15 minute baad dobara try karein.",
+    });
+  }
+
+  const { username, password, remember } = req.body || {};
+  const userOk = typeof username === "string" && safeEqual(username.trim(), cfg.username);
+  const passOk = typeof password === "string" && safeEqual(password, cfg.password);
+
+  if (!userOk || !passOk) {
+    const nextCount = record && now < record.resetAt ? record.count + 1 : 1;
+    loginAttempts.set(ip, {
+      count: nextCount,
+      resetAt: now + BLOCK_DURATION_MS,
+    });
+    return res.status(401).json({ ok: false, error: "Galat username ya password." });
+  }
+
+  loginAttempts.delete(ip);
+
+  const ttlMs = remember ? LONG_TTL_MS : SHORT_TTL_MS;
+  const token = createSessionToken(cfg.username, cfg.secret, ttlMs);
+
+  res.cookie(SESSION_COOKIE, token, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: isHttpsRequest(req),
+    path: "/",
+    maxAge: ttlMs,
+  });
+
+  return res.json({ ok: true, username: cfg.username });
+});
+
+app.post("/api/owner/logout", (req, res) => {
+  res.clearCookie(SESSION_COOKIE, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: isHttpsRequest(req),
+    path: "/",
+  });
+  return res.json({ ok: true });
+});
+
+app.get("/api/owner/me", (req, res) => {
+  const session = getValidSession(req);
+  if (!session) return res.status(401).json({ ok: false, loggedIn: false });
+  return res.json({ ok: true, loggedIn: true, username: session.u });
+});
+
+/* ---------------- OWNER DEVICE PUSH ROUTES ---------------- */
+app.post("/api/admin/register-device", requireOwnerAuth, async (req, res) => {
+  try {
+    const token = String((req.body && req.body.token) || "").trim();
+    const platform = String((req.body && req.body.platform) || "android").trim().slice(0, 20);
+
+    if (!token || token.length < 20 || token.length > 4096) {
+      return res.status(400).json({ ok: false, error: "Invalid device token." });
+    }
+
+    await DeviceToken.findOneAndUpdate(
+      { token },
+      { token, platform, username: req.owner || "", lastSeenAt: new Date() },
+      { upsert: true, new: true }
+    );
+
+    return res.json({ ok: true, fcmConfigured: Boolean(fcmMessaging) });
+  } catch (err) {
+    console.error("POST /api/admin/register-device error:", err);
+    return res.status(500).json({ ok: false, error: "Could not save device token." });
+  }
+});
+
+app.delete("/api/admin/unregister-device", requireOwnerAuth, async (req, res) => {
+  try {
+    const token = String((req.body && req.body.token) || "").trim();
+    if (token) {
+      await DeviceToken.deleteOne({ token });
+    }
+    return res.json({ ok: true });
+  } catch (err) {
+    console.error("DELETE /api/admin/unregister-device error:", err);
+    return res.status(500).json({ ok: false, error: "Could not remove device token." });
+  }
+});
+
+app.post("/api/admin/test-notification", requireOwnerAuth, async (_req, res) => {
+  try {
+    if (!fcmMessaging) {
+      return res.status(503).json({
+        ok: false,
+        error: "Firebase server par configured nahi hai (FIREBASE_SERVICE_ACCOUNT check karein).",
+      });
+    }
+
+    const result = await sendOwnerPushNotification({
+      title: "KR Mart Test Alert",
+      body: "Push notifications kaam kar rahe hain! Naya order aate hi yahin alert milega.",
+      data: { type: "test" },
+      tag: "kr-mart-test",
+    });
+
+    if (result.totalTokens === 0) {
+      return res.status(400).json({
+        ok: false,
+        error: "Abhi koi Owner phone registered nahi hai. KR Mart Owner app mein login karke alerts allow karein.",
+      });
+    }
+
+    if (result.sent === 0) {
+      return res.status(500).json({
+        ok: false,
+        error: result.note || "Test notification send nahi hua.",
+      });
+    }
+
+    return res.json({
+      ok: true,
+      message: `Test alert ${result.sent} device(s) par bhej diya gaya.`,
+    });
+  } catch (err) {
+    console.error("POST /api/admin/test-notification error:", err);
+    return res.status(500).json({ ok: false, error: "Test notification error." });
+  }
+});
+
 /* ---------------- OWNER ADMIN API ROUTES ---------------- */
-app.get("/api/admin/orders", verifyAdminKey, async (_req, res) => {
+app.get("/api/admin/orders", requireOwnerAuth, async (_req, res) => {
   try {
     const orders = await Order.find().sort({ createdAt: -1 }).lean();
     res.json({ ok: true, orders, allowedStatuses: ALLOWED_STATUSES });
@@ -1041,7 +1429,7 @@ app.get("/api/admin/orders", verifyAdminKey, async (_req, res) => {
   }
 });
 
-app.get("/api/admin/return-requests", verifyAdminKey, async (_req, res) => {
+app.get("/api/admin/return-requests", requireOwnerAuth, async (_req, res) => {
   try {
     const orders = await Order.find({
       "returnRequest.status": "Pending",
@@ -1070,7 +1458,7 @@ app.get("/api/admin/return-requests", verifyAdminKey, async (_req, res) => {
   }
 });
 
-app.patch("/api/admin/orders/:orderId/status", verifyAdminKey, async (req, res) => {
+app.patch("/api/admin/orders/:orderId/status", requireOwnerAuth, async (req, res) => {
   try {
     const orderId = String(req.params.orderId || "").trim();
     const newStatus = String((req.body && req.body.status) || "").trim();
@@ -1138,7 +1526,7 @@ app.patch("/api/admin/orders/:orderId/status", verifyAdminKey, async (req, res) 
 });
 
 /* ---------------- OWNER ADMIN PRODUCT ROUTES ---------------- */
-app.get("/api/admin/products", verifyAdminKey, async (_req, res) => {
+app.get("/api/admin/products", requireOwnerAuth, async (_req, res) => {
   try {
     const products = await Product.find()
       .sort({ sortOrder: 1, name: 1 })
@@ -1151,7 +1539,7 @@ app.get("/api/admin/products", verifyAdminKey, async (_req, res) => {
   }
 });
 
-app.post("/api/admin/products", verifyAdminKey, async (req, res) => {
+app.post("/api/admin/products", requireOwnerAuth, async (req, res) => {
   try {
     const b = req.body || {};
     const name = String(b.name || "").trim();
@@ -1199,7 +1587,7 @@ app.post("/api/admin/products", verifyAdminKey, async (req, res) => {
   }
 });
 
-app.put("/api/admin/products/:id", verifyAdminKey, async (req, res) => {
+app.put("/api/admin/products/:id", requireOwnerAuth, async (req, res) => {
   try {
     const id = String(req.params.id || "").trim();
     const b = req.body || {};
@@ -1237,7 +1625,7 @@ app.put("/api/admin/products/:id", verifyAdminKey, async (req, res) => {
   }
 });
 
-app.delete("/api/admin/products/:id", verifyAdminKey, async (req, res) => {
+app.delete("/api/admin/products/:id", requireOwnerAuth, async (req, res) => {
   try {
     const id = String(req.params.id || "").trim();
     const deleted = await Product.findOneAndDelete({ id });
@@ -1275,12 +1663,15 @@ async function startServer() {
     process.exit(1);
   }
 
+  initFirebase();
+
   app.listen(PORT, "0.0.0.0", (err) => {
     if (err) {
       console.error("Server start error:", err.message);
       process.exit(1);
     }
     console.log(`KR Mart running on port ${PORT}`);
+    console.log(`Owner login: /owner-login`);
     console.log(`Owner dashboard: /admin`);
   });
 }

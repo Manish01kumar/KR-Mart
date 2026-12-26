@@ -39,7 +39,7 @@
       gap: 12px;
       padding-bottom: 16px;
       border-bottom: 1px solid var(--border);
-      margin-bottom: 20px;
+      margin-bottom: 16px;
     }
     h1 {
       margin: 0;
@@ -69,8 +69,10 @@
       align-items: center;
       justify-content: center;
     }
+    .btn:disabled { opacity: 0.65; cursor: not-allowed; }
     .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--surface); }
     .btn-danger { background: var(--danger); border-color: var(--danger); color: var(--surface); }
+    .btn-sm { min-height: 34px; padding: 0 11px; font-size: 0.8rem; }
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -78,7 +80,35 @@
       padding: 18px;
       margin-bottom: 14px;
     }
-    .login-box { max-width: 420px; margin: 40px auto; }
+    .push-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      background: var(--accent-soft);
+      border: 1px solid #cddcd4;
+      border-radius: 8px;
+      margin-bottom: 16px;
+      font-size: 0.84rem;
+    }
+    .push-toast {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(92vw, 440px);
+      background: var(--accent);
+      color: var(--surface);
+      border-radius: 10px;
+      padding: 12px 16px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
+      z-index: 1000;
+      cursor: pointer;
+    }
+    .push-toast strong { display: block; font-size: 0.92rem; }
+    .push-toast span { font-size: 0.82rem; opacity: 0.92; }
     .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; }
     .field label { font-size: 0.84rem; font-weight: 600; }
     input, select {
@@ -92,18 +122,6 @@
       font-size: 0.9rem;
     }
     input[type="color"] { padding: 2px 4px; width: 64px; cursor: pointer; }
-    .pw-toggle {
-      align-self: flex-start;
-      margin-top: 2px;
-      border: 1px solid var(--border-strong);
-      background: var(--surface);
-      color: var(--accent);
-      border-radius: 6px;
-      padding: 4px 10px;
-      font-size: 0.78rem;
-      font-weight: 600;
-      cursor: pointer;
-    }
     .err { margin: 8px 0 0; color: var(--danger); font-size: 0.84rem; }
     .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
     .tabs .btn.is-active { background: var(--accent); border-color: var(--accent); color: var(--surface); }
@@ -212,6 +230,11 @@
   </style>
 </head>
 <body>
+  <div id="pushToast" class="push-toast" hidden>
+    <strong id="pushToastTitle"></strong>
+    <span id="pushToastBody"></span>
+  </div>
+
   <div class="container">
     <header>
       <div>
@@ -220,24 +243,20 @@
       </div>
       <div class="header-btns">
         <a href="/" class="btn">View Store</a>
-        <button type="button" class="btn" id="refreshBtn" hidden>Refresh</button>
-        <button type="button" class="btn" id="logoutBtn" hidden>Logout</button>
+        <button type="button" class="btn" id="refreshBtn">Refresh</button>
+        <button type="button" class="btn" id="logoutBtn">Logout</button>
       </div>
     </header>
 
-    <section class="card login-box" id="loginView">
-      <form id="loginForm">
-        <div class="field">
-          <label for="adminKeyInput">Admin Password (ADMIN_KEY)</label>
-          <input type="password" id="adminKeyInput" placeholder="Enter ADMIN_KEY" autocomplete="current-password" required>
-          <button type="button" class="pw-toggle" id="pwToggleBtn">Show Password</button>
-        </div>
-        <button type="submit" class="btn btn-primary" style="width:100%;">Open Owner Panel</button>
-        <p class="err" id="loginError" role="alert"></p>
-      </form>
-    </section>
+    <div class="push-bar" id="pushBar">
+      <span id="pushStatusText">Order alerts check ho rahe hain...</span>
+      <div class="header-btns">
+        <button type="button" class="btn btn-sm" id="enablePushBtn" hidden>Enable Alerts</button>
+        <button type="button" class="btn btn-sm" id="testPushBtn">Test Alert</button>
+      </div>
+    </div>
 
-    <section id="dashboardView" hidden>
+    <section id="dashboardView">
       <div class="tabs">
         <button type="button" class="btn is-active" id="tabOrders">Orders &amp; Returns</button>
         <button type="button" class="btn" id="tabProducts">Products &amp; Photos</button>
@@ -263,12 +282,14 @@
         <div class="returns-box" id="returnsBox" hidden>
           <div class="controls" style="margin-top:0;justify-content:space-between;">
             <h3 id="returnsTitle">Pending Return Requests</h3>
-            <button type="button" class="btn" id="refreshReturnsBtn" style="min-height:32px;font-size:0.78rem;">Refresh Returns</button>
+            <button type="button" class="btn btn-sm" id="refreshReturnsBtn">Refresh Returns</button>
           </div>
           <div id="returnsList"></div>
         </div>
 
-        <div class="orders-list" id="ordersList"></div>
+        <div class="orders-list" id="ordersList">
+          <div class="card"><p class="meta">Orders load ho rahe hain...</p></div>
+        </div>
       </div>
 
       <!-- PRODUCTS PANEL -->
@@ -337,9 +358,10 @@
   <script>
     "use strict";
 
-    const KEY_STORAGE = "kr_admin_key";
-    let adminKey = sessionStorage.getItem(KEY_STORAGE) || "";
     let cachedProducts = [];
+    let currentFcmToken = "";
+    let pushListenersReady = false;
+    let toastTimer = null;
     let allowedStatuses = [
       "Confirmed — COD Pending",
       "Out for Delivery",
@@ -348,14 +370,15 @@
       "Returned",
     ];
 
-    const loginView = document.getElementById("loginView");
-    const dashboardView = document.getElementById("dashboardView");
-    const loginForm = document.getElementById("loginForm");
-    const adminKeyInput = document.getElementById("adminKeyInput");
-    const pwToggleBtn = document.getElementById("pwToggleBtn");
-    const loginError = document.getElementById("loginError");
     const refreshBtn = document.getElementById("refreshBtn");
     const logoutBtn = document.getElementById("logoutBtn");
+    const pushStatusText = document.getElementById("pushStatusText");
+    const enablePushBtn = document.getElementById("enablePushBtn");
+    const testPushBtn = document.getElementById("testPushBtn");
+    const pushToast = document.getElementById("pushToast");
+    const pushToastTitle = document.getElementById("pushToastTitle");
+    const pushToastBody = document.getElementById("pushToastBody");
+
     const tabOrders = document.getElementById("tabOrders");
     const tabProducts = document.getElementById("tabProducts");
     const ordersPanel = document.getElementById("ordersPanel");
@@ -397,6 +420,21 @@
       return `₹${Number(num || 0).toLocaleString("en-IN")}`;
     }
 
+    function showToast(title, body) {
+      pushToastTitle.textContent = title || "KR Mart Alert";
+      pushToastBody.textContent = body || "";
+      pushToast.hidden = false;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { pushToast.hidden = true; }, 6000);
+    }
+
+    pushToast.addEventListener("click", () => {
+      pushToast.hidden = true;
+      setTab("orders");
+      loadAllData().catch(() => {});
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
     function resolvePreviewUrl(raw) {
       const v = String(raw || "").trim();
       if (!v) return "";
@@ -428,20 +466,130 @@
 
     async function fetchJson(url, options = {}) {
       const res = await fetch(url, {
+        credentials: "same-origin",
         ...options,
         headers: {
           "Content-Type": "application/json",
-          "x-admin-key": adminKey,
           ...(options.headers || {}),
         },
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 401) {
+        window.location.replace("/owner-login");
+        throw new Error(data.error || "Session expired. Dobara login karein.");
+      }
       if (!res.ok || !data.ok) {
         throw new Error(data.error || "Request failed.");
       }
       return data;
     }
 
+    /* ---------------- PUSH NOTIFICATIONS (OWNER APK) ---------------- */
+    function getPushPlugin() {
+      const cap = window.Capacitor;
+      if (!cap || !cap.Plugins || !cap.Plugins.PushNotifications) return null;
+      return cap.Plugins.PushNotifications;
+    }
+
+    async function initPushNotifications(requestIfNeeded = true) {
+      const PushNotifications = getPushPlugin();
+      if (!PushNotifications) {
+        pushStatusText.textContent = "Browser mode — phone alerts ke liye KR Mart Owner APK install karein.";
+        enablePushBtn.hidden = true;
+        return;
+      }
+
+      try {
+        if (!pushListenersReady) {
+          pushListenersReady = true;
+
+          await PushNotifications.addListener("registration", async (token) => {
+            const val = token && token.value ? String(token.value) : "";
+            if (!val) return;
+            currentFcmToken = val;
+            try {
+              const saved = await fetchJson("/api/admin/register-device", {
+                method: "POST",
+                body: JSON.stringify({ token: val, platform: "android" }),
+              });
+              pushStatusText.textContent = saved.fcmConfigured
+                ? "Order Alerts: Active (phone par notification milega)"
+                : "Phone registered hai, par Render par FIREBASE_SERVICE_ACCOUNT set nahi hai.";
+              enablePushBtn.hidden = true;
+            } catch (err) {
+              pushStatusText.textContent = `Alert registration error: ${err.message}`;
+            }
+          });
+
+          await PushNotifications.addListener("registrationError", (err) => {
+            const msg = err && err.error ? err.error : "Registration failed";
+            pushStatusText.textContent = `Push error: ${msg}`;
+          });
+
+          await PushNotifications.addListener("pushNotificationReceived", (notification) => {
+            showToast(notification.title || "New KR Mart Alert", notification.body || "");
+            fetchOrders().catch(() => {});
+            fetchReturns();
+          });
+
+          await PushNotifications.addListener("pushNotificationActionPerformed", () => {
+            setTab("orders");
+            loadAllData().catch(() => {});
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          });
+        }
+
+        if (typeof PushNotifications.createChannel === "function") {
+          await PushNotifications.createChannel({
+            id: "orders",
+            name: "KR Mart Orders",
+            description: "New orders, cancellations, and return requests",
+            importance: 5,
+            sound: "default",
+            vibration: true,
+            visibility: 1,
+          }).catch(() => {});
+        }
+
+        let perm = await PushNotifications.checkPermissions();
+        if (requestIfNeeded && (perm.receive === "prompt" || perm.receive === "prompt-with-rationale")) {
+          perm = await PushNotifications.requestPermissions();
+        }
+
+        if (perm.receive !== "granted") {
+          pushStatusText.textContent = "Notifications off hain — alerts ke liye allow karein.";
+          enablePushBtn.hidden = false;
+          return;
+        }
+
+        enablePushBtn.hidden = true;
+        pushStatusText.textContent = "Order alerts connect ho rahe hain...";
+        await PushNotifications.register();
+      } catch (err) {
+        pushStatusText.textContent = `Alert setup error: ${err.message || err}`;
+      }
+    }
+
+    enablePushBtn.addEventListener("click", () => {
+      initPushNotifications(true);
+    });
+
+    testPushBtn.addEventListener("click", async () => {
+      testPushBtn.disabled = true;
+      const oldText = testPushBtn.textContent;
+      testPushBtn.textContent = "Sending...";
+      try {
+        const res = await fetchJson("/api/admin/test-notification", { method: "POST" });
+        pushStatusText.textContent = res.message || "Test alert bhej diya gaya!";
+      } catch (err) {
+        pushStatusText.textContent = err.message;
+      } finally {
+        testPushBtn.disabled = false;
+        testPushBtn.textContent = oldText;
+      }
+    });
+
+    /* ---------------- ORDERS & RETURNS ---------------- */
     async function fetchOrders() {
       const data = await fetchJson("/api/admin/orders");
       if (Array.isArray(data.allowedStatuses)) allowedStatuses = data.allowedStatuses;
@@ -477,11 +625,6 @@
     }
 
     function renderOrders(orders) {
-      loginView.hidden = true;
-      dashboardView.hidden = false;
-      refreshBtn.hidden = false;
-      logoutBtn.hidden = false;
-
       statTotalOrders.textContent = String(orders.length);
       const pendingCount = orders.filter((o) => o.status === "Confirmed — COD Pending" || o.status === "Out for Delivery").length;
       const doneCash = orders.filter((o) => o.status === "Delivered — Done").reduce((sum, o) => sum + Number(o.total || 0), 0);
@@ -556,6 +699,7 @@
       });
     }
 
+    /* ---------------- PRODUCTS ---------------- */
     async function fetchProducts() {
       const data = await fetchJson("/api/admin/products");
       cachedProducts = data.products || [];
@@ -632,15 +776,8 @@
     }
 
     async function loadAllData() {
-      loginError.textContent = "";
       await Promise.all([fetchOrders(), fetchReturns(), fetchProducts()]);
     }
-
-    pwToggleBtn.addEventListener("click", () => {
-      const showing = adminKeyInput.type === "text";
-      adminKeyInput.type = showing ? "password" : "text";
-      pwToggleBtn.textContent = showing ? "Show Password" : "Hide Password";
-    });
 
     prodImage.addEventListener("input", updateImagePreview);
     cancelEditBtn.addEventListener("click", () => {
@@ -687,41 +824,34 @@
       }
     });
 
-    loginForm.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      adminKey = adminKeyInput.value.trim();
-      try {
-        await loadAllData();
-        sessionStorage.setItem(KEY_STORAGE, adminKey);
-      } catch (err) {
-        adminKey = "";
-        sessionStorage.removeItem(KEY_STORAGE);
-        loginError.textContent = err.message;
-      }
-    });
-
     tabOrders.addEventListener("click", () => setTab("orders"));
     tabProducts.addEventListener("click", () => setTab("products"));
     refreshBtn.addEventListener("click", () => loadAllData().catch(() => {}));
     refreshReturnsBtn.addEventListener("click", fetchReturns);
 
-    logoutBtn.addEventListener("click", () => {
-      adminKey = "";
-      sessionStorage.removeItem(KEY_STORAGE);
-      dashboardView.hidden = true;
-      refreshBtn.hidden = true;
-      logoutBtn.hidden = true;
-      loginView.hidden = false;
-      adminKeyInput.value = "";
-      returnsBox.hidden = true;
+    logoutBtn.addEventListener("click", async () => {
+      logoutBtn.disabled = true;
+      try {
+        if (currentFcmToken) {
+          await fetch("/api/admin/unregister-device", {
+            method: "DELETE",
+            headers: { "Content-Type": "application/json" },
+            credentials: "same-origin",
+            body: JSON.stringify({ token: currentFcmToken }),
+          }).catch(() => {});
+        }
+        await fetch("/api/owner/logout", {
+          method: "POST",
+          credentials: "same-origin",
+        });
+      } finally {
+        window.location.replace("/owner-login");
+      }
     });
 
-    if (adminKey) {
-      loadAllData().catch(() => {
-        adminKey = "";
-        sessionStorage.removeItem(KEY_STORAGE);
-      });
-    }
+    loadAllData()
+      .then(() => initPushNotifications(true))
+      .catch(() => {});
   </script>
 </body>
 </html>

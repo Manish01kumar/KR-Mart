@@ -1,0 +1,15 @@
+{
+  "appId": "com.krmart.owner",
+  "appName": "KR Mart Owner",
+  "webDir": "www",
+  "server": {
+    "url": "https://kr-mart-app.onrender.com/admin",
+    "androidScheme": "https",
+    "allowNavigation": ["kr-mart-app.onrender.com"]
+  },
+  "plugins": {
+    "PushNotifications": {
+      "presentationOptions": ["badge", "sound", "alert"]
+    }
+  }
+}
