@@ -1,0 +1,8 @@
+{
+  "appId": "com.krmart.app",
+  "appName": "KR Mart",
+  "webDir": "public",
+  "server": {
+    "androidScheme": "https"
+  }
+}
