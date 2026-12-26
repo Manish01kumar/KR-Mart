@@ -1,14 +1,24 @@
 /* =========================================================
    KR MART — FRONTEND JS (CONNECTED TO NODE.JS BACKEND)
-   Endpoints:
-     POST /api/orders                  -> place COD order
-     GET  /api/orders/statuses?ids=... -> live status sync
-     POST /api/orders/:id/cancel       -> cancel order
-     POST /api/orders/:id/return-request -> return order
-   Payment: Cash on Delivery (COD) only.
+   Auto-switches API URL between Web (Render/localhost:3000)
+   and Capacitor Android APK (https://kr-mart.onrender.com)
    ========================================================= */
 
 "use strict";
+
+const LIVE_API_URL = "https://kr-mart.onrender.com";
+const IS_NATIVE_APP =
+  Boolean(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) ||
+  window.location.protocol === "capacitor:" ||
+  window.location.protocol === "file:" ||
+  (window.location.hostname === "localhost" && window.location.port === "");
+
+const API_BASE_URL = (IS_NATIVE_APP ? LIVE_API_URL : "").replace(/\/+$/, "");
+window.KR_API_BASE = API_BASE_URL;
+
+function apiUrl(endpoint) {
+  return `${API_BASE_URL}${endpoint}`;
+}
 
 const STORE_CONFIG = {
   name: "KR Mart",
@@ -18,13 +28,13 @@ const STORE_CONFIG = {
   orderPrefix: "KR",
   cartStorageKey: "kr_cart",
   ordersStorageKey: "kr_orders",
+  productsApi: "/api/products",
   ordersApi: "/api/orders",
   statusesApi: "/api/orders/statuses",
-  requestTimeoutMs: 12000,
+  requestTimeoutMs: 45000,
 };
 
-const CATEGORIES = [
-  "All",
+const DEFAULT_CATEGORY_ORDER = [
   "Atta & Rice",
   "Dal & Pulses",
   "Oil & Ghee",
@@ -34,26 +44,27 @@ const CATEGORIES = [
   "Home Care",
 ];
 
-/* EDIT SPOT: Keep these IDs & ₹ prices synced with PRODUCT_CATALOG in server.js */
-const PRODUCTS = [
-  { id: "atta-5kg", name: "Chakki Fresh Atta", category: "Atta & Rice", packSize: "5 kg", price: 235, image: "", tint: "#F2ECE0" },
-  { id: "basmati-rice-1kg", name: "Basmati Rice", category: "Atta & Rice", packSize: "1 kg", price: 115, image: "", tint: "#EFECE4" },
-  { id: "toor-dal-1kg", name: "Arhar / Toor Dal", category: "Dal & Pulses", packSize: "1 kg", price: 155, image: "", tint: "#F4ECDC" },
-  { id: "moong-dal-1kg", name: "Moong Dal Dhuli", category: "Dal & Pulses", packSize: "1 kg", price: 128, image: "", tint: "#F3EEDB" },
-  { id: "mustard-oil-1l", name: "Mustard Oil", category: "Oil & Ghee", packSize: "1 L", price: 165, image: "", tint: "#F2E9D5" },
-  { id: "desi-ghee-500ml", name: "Desi Ghee", category: "Oil & Ghee", packSize: "500 ml", price: 320, image: "", tint: "#F5ECE0" },
-  { id: "iodised-salt-1kg", name: "Iodised Salt", category: "Masala & Staples", packSize: "1 kg", price: 28, image: "", tint: "#EAECE8" },
-  { id: "sugar-1kg", name: "Sugar", category: "Masala & Staples", packSize: "1 kg", price: 46, image: "", tint: "#EFEDE8" },
-  { id: "haldi-powder-200g", name: "Haldi Powder", category: "Masala & Staples", packSize: "200 g", price: 64, image: "", tint: "#F6EDD6" },
-  { id: "lal-mirch-200g", name: "Lal Mirch Powder", category: "Masala & Staples", packSize: "200 g", price: 78, image: "", tint: "#F4E5DF" },
-  { id: "assam-tea-250g", name: "Assam Leaf Tea", category: "Tea & Snacks", packSize: "250 g", price: 145, image: "", tint: "#EAE6DF" },
-  { id: "parle-g-pack", name: "Parle-G", category: "Tea & Snacks", packSize: "Family Pack", price: 45, image: "", tint: "#F3EAE0" },
-  { id: "instant-noodles-4pack", name: "Instant Noodles", category: "Tea & Snacks", packSize: "4-Pack", price: 58, image: "", tint: "#F2E9DB" },
-  { id: "salted-butter-100g", name: "Salted Butter", category: "Dairy", packSize: "100 g", price: 58, image: "", tint: "#F4EFE1" },
-  { id: "detergent-powder-1kg", name: "Detergent Powder", category: "Home Care", packSize: "1 kg", price: 95, image: "", tint: "#E7EEEB" },
-  { id: "dishwash-bar-3pack", name: "Dishwash Bar", category: "Home Care", packSize: "3-Pack", price: 52, image: "", tint: "#E9EFEA" },
+/* Instant fallback while server wakes up — synced with server.js DEFAULT_PRODUCTS */
+const DEFAULT_PRODUCTS = [
+  { id: "atta-5kg", name: "Chakki Fresh Atta", category: "Atta & Rice", packSize: "5 kg", price: 235, image: "images/atta-5kg.png", tint: "#F2ECE0" },
+  { id: "basmati-rice-1kg", name: "Basmati Rice", category: "Atta & Rice", packSize: "1 kg", price: 115, image: "images/basmati-rice-1kg.png", tint: "#EFECE4" },
+  { id: "toor-dal-1kg", name: "Arhar / Toor Dal", category: "Dal & Pulses", packSize: "1 kg", price: 155, image: "images/toor-dal-1kg.png", tint: "#F4ECDC" },
+  { id: "moong-dal-1kg", name: "Moong Dal Dhuli", category: "Dal & Pulses", packSize: "1 kg", price: 128, image: "images/moong-dal-1kg.png", tint: "#F3EEDB" },
+  { id: "mustard-oil-1l", name: "Mustard Oil", category: "Oil & Ghee", packSize: "1 L", price: 165, image: "images/mustard-oil-1l.png", tint: "#F2E9D5" },
+  { id: "desi-ghee-500ml", name: "Desi Ghee", category: "Oil & Ghee", packSize: "500 ml", price: 320, image: "images/desi-ghee-500ml.png", tint: "#F5ECE0" },
+  { id: "iodised-salt-1kg", name: "Iodised Salt", category: "Masala & Staples", packSize: "1 kg", price: 28, image: "images/iodised-salt-1kg.png", tint: "#EAECE8" },
+  { id: "sugar-1kg", name: "Sugar", category: "Masala & Staples", packSize: "1 kg", price: 46, image: "images/sugar-1kg.png", tint: "#EFEDE8" },
+  { id: "haldi-powder-200g", name: "Haldi Powder", category: "Masala & Staples", packSize: "200 g", price: 64, image: "images/haldi-powder-200g.png", tint: "#F6EDD6" },
+  { id: "lal-mirch-200g", name: "Lal Mirch Powder", category: "Masala & Staples", packSize: "200 g", price: 78, image: "images/lal-mirch-200g.png", tint: "#F4E5DF" },
+  { id: "assam-tea-250g", name: "Assam Leaf Tea", category: "Tea & Snacks", packSize: "250 g", price: 145, image: "images/assam-tea-250g.png", tint: "#EAE6DF" },
+  { id: "parle-g-pack", name: "Parle-G", category: "Tea & Snacks", packSize: "Family Pack", price: 45, image: "images/parle-g-pack.png", tint: "#F3EAE0" },
+  { id: "instant-noodles-4pack", name: "Instant Noodles", category: "Tea & Snacks", packSize: "4-Pack", price: 58, image: "images/instant-noodles-4pack.png", tint: "#F2E9DB" },
+  { id: "salted-butter-100g", name: "Salted Butter", category: "Dairy", packSize: "100 g", price: 58, image: "images/salted-butter-100g.png", tint: "#F4EFE1" },
+  { id: "detergent-powder-1kg", name: "Detergent Powder", category: "Home Care", packSize: "1 kg", price: 95, image: "images/detergent-powder-1kg.png", tint: "#E7EEEB" },
+  { id: "dishwash-bar-3pack", name: "Dishwash Bar", category: "Home Care", packSize: "3-Pack", price: 52, image: "images/dishwash-bar-3pack.png", tint: "#E9EFEA" },
 ];
 
+let PRODUCTS = [...DEFAULT_PRODUCTS];
 let activeCategory = "All";
 let searchQuery = "";
 let cart = loadCart();
@@ -139,8 +150,22 @@ function escapeHtml(text) {
   return div.innerHTML;
 }
 
+function resolveProductImage(raw) {
+  const val = String(raw || "").trim();
+  if (!val) return "";
+  if (/^https?:\/\//i.test(val)) return val;
+  return val.replace(/^\/+/, "");
+}
+
 function getProductById(id) {
   return PRODUCTS.find((item) => item.id === id) || null;
+}
+
+function getCategories() {
+  const present = new Set(PRODUCTS.map((p) => p.category));
+  const ordered = DEFAULT_CATEGORY_ORDER.filter((c) => present.has(c));
+  const extras = Array.from(present).filter((c) => !DEFAULT_CATEGORY_ORDER.includes(c)).sort();
+  return ["All", ...ordered, ...extras];
 }
 
 function loadCart() {
@@ -153,7 +178,7 @@ function loadCart() {
     const clean = {};
     Object.entries(parsed).forEach(([id, qty]) => {
       const n = Math.floor(Number(qty));
-      if (getProductById(id) && Number.isFinite(n) && n > 0) {
+      if (Number.isFinite(n) && n > 0) {
         clean[id] = n;
       }
     });
@@ -211,6 +236,7 @@ function getCartDetails() {
     subtotal += lineTotal;
   });
 
+  // Free delivery on orders of ₹500 or more (₹25 below ₹500)
   const deliveryFee =
     itemCount === 0
       ? 0
@@ -240,9 +266,43 @@ function setOrderSubmitError(message) {
   dom.orderSubmitError.textContent = message || "";
 }
 
+async function loadProductsFromServer() {
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), STORE_CONFIG.requestTimeoutMs);
+    const res = await fetch(apiUrl(STORE_CONFIG.productsApi), { signal: controller.signal });
+    clearTimeout(timer);
+    if (!res.ok) return;
+
+    const data = await res.json();
+    if (!data || !data.ok || !Array.isArray(data.products) || data.products.length === 0) return;
+
+    PRODUCTS = data.products;
+    let cartChanged = false;
+    Object.keys(cart).forEach((id) => {
+      if (!getProductById(id)) {
+        delete cart[id];
+        cartChanged = true;
+      }
+    });
+    if (cartChanged) saveCart();
+
+    if (!getCategories().includes(activeCategory)) {
+      activeCategory = "All";
+    }
+
+    renderCategories();
+    renderProducts();
+    renderCartUI();
+  } catch {
+    // Keep DEFAULT_PRODUCTS visible if server is asleep or offline
+  }
+}
+
 function renderCategories() {
+  const categories = getCategories();
   dom.categoryBar.innerHTML = "";
-  CATEGORIES.forEach((cat) => {
+  categories.forEach((cat) => {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "category-pill" + (cat === activeCategory ? " is-active" : "");
@@ -267,8 +327,12 @@ function getFilteredProducts() {
       product.name.toLowerCase().includes(q) ||
       product.category.toLowerCase().includes(q) ||
       product.packSize.toLowerCase().includes(q);
-    return matchesCat && matchesSearch;
+    return matchesCat && matchSearchCheck(matchesSearch);
   });
+}
+
+function matchSearchCheck(v) {
+  return Boolean(v);
 }
 
 function createQuantityControl(productId, qty, extraClass = "") {
@@ -318,7 +382,7 @@ function renderProducts() {
 
     const media = document.createElement("div");
     media.className = "product-media";
-    media.style.backgroundColor = product.tint;
+    media.style.backgroundColor = product.tint || "#F2ECE0";
 
     const fallback = document.createElement("div");
     fallback.className = "product-fallback";
@@ -328,7 +392,8 @@ function renderProducts() {
       <span class="fallback-pack">${escapeHtml(product.packSize)}</span>
     `;
 
-    if (product.image && product.image.trim()) {
+    const imgSrc = resolveProductImage(product.image);
+    if (imgSrc) {
       fallback.hidden = true;
       const img = document.createElement("img");
       img.className = "product-img";
@@ -338,7 +403,7 @@ function renderProducts() {
         img.style.display = "none";
         fallback.hidden = false;
       };
-      img.src = product.image.trim();
+      img.src = imgSrc;
       media.append(img, fallback);
     } else {
       media.appendChild(fallback);
@@ -542,7 +607,7 @@ async function handleCancelOrder(order) {
   if (reason === null) return;
 
   try {
-    const response = await fetch(`/api/orders/${encodeURIComponent(order.orderId)}/cancel`, {
+    const response = await fetch(apiUrl(`/api/orders/${encodeURIComponent(order.orderId)}/cancel`), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -591,7 +656,7 @@ async function handleReturnOrder(order) {
   const note = prompt("Koi extra note (optional):", "") || "";
 
   try {
-    const response = await fetch(`/api/orders/${encodeURIComponent(order.orderId)}/return-request`, {
+    const response = await fetch(apiUrl(`/api/orders/${encodeURIComponent(order.orderId)}/return-request`), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -707,7 +772,7 @@ async function refreshOrderStatuses() {
   if (ids.length === 0) return;
 
   try {
-    const url = `${STORE_CONFIG.statusesApi}?ids=${encodeURIComponent(ids.join(","))}`;
+    const url = apiUrl(`${STORE_CONFIG.statusesApi}?ids=${encodeURIComponent(ids.join(","))}`);
     const response = await fetch(url);
     const data = await response.json();
     if (!data || !data.ok || !data.statuses) return;
@@ -729,7 +794,7 @@ async function refreshOrderStatuses() {
       }
     }
   } catch {
-    // Offline or server busy: keep last saved status visible
+    // Offline or server waking up: keep last saved status visible
   }
 }
 
@@ -881,7 +946,7 @@ async function sendOrderToServer(payload) {
   const timer = setTimeout(() => controller.abort(), STORE_CONFIG.requestTimeoutMs);
 
   try {
-    const response = await fetch(STORE_CONFIG.ordersApi, {
+    const response = await fetch(apiUrl(STORE_CONFIG.ordersApi), {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
@@ -893,7 +958,7 @@ async function sendOrderToServer(payload) {
     try {
       data = JSON.parse(rawText);
     } catch {
-      throw new Error("Server returned an unexpected response. Make sure Node.js server is running.");
+      throw new Error("Server returned an unexpected response. Please try again.");
     }
 
     if (!response.ok || !data.ok) {
@@ -903,7 +968,7 @@ async function sendOrderToServer(payload) {
     return data;
   } catch (err) {
     if (err.name === "AbortError") {
-      throw new Error("Request timed out. Please check your connection and try again.");
+      throw new Error("Server wake-up mein time lag raha hai. Kripya dubara try karein.");
     }
     throw err;
   } finally {
@@ -1094,6 +1159,7 @@ function init() {
   renderProducts();
   renderCartUI();
   bindEvents();
+  loadProductsFromServer();
 }
 
 init();

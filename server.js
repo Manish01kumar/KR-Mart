@@ -1,7 +1,8 @@
 /* =========================================================
-   KR MART — NODE.JS + EXPRESS + MONGODB ATLAS BACKEND
-   Stores orders safely in MongoDB Atlas (via Mongoose)
-   Sends Gmail alerts via Nodemailer (requires Gmail App Password in .env)
+   KR MART — NODE.JS + EXPRESS 5 + MONGODB ATLAS BACKEND
+   Orders & Products stored in MongoDB Atlas (via Mongoose)
+   Email alerts via Brevo HTTPS API (300/day free tier)
+   CORS enabled for Render web + Capacitor Android APK
    ========================================================= */
 
 "use strict";
@@ -10,7 +11,6 @@ require("dotenv").config();
 
 const express = require("express");
 const mongoose = require("mongoose");
-const nodemailer = require("nodemailer");
 const path = require("path");
 const crypto = require("crypto");
 
@@ -61,27 +61,45 @@ const RETURN_REASONS = [
   "Other",
 ];
 
-/* Keep synced with PRODUCTS in public/script.js */
-const PRODUCT_CATALOG = {
-  "atta-5kg": { name: "Chakki Fresh Atta", packSize: "5 kg", price: 235 },
-  "basmati-rice-1kg": { name: "Basmati Rice", packSize: "1 kg", price: 115 },
-  "toor-dal-1kg": { name: "Arhar / Toor Dal", packSize: "1 kg", price: 155 },
-  "moong-dal-1kg": { name: "Moong Dal Dhuli", packSize: "1 kg", price: 128 },
-  "mustard-oil-1l": { name: "Mustard Oil", packSize: "1 L", price: 165 },
-  "desi-ghee-500ml": { name: "Desi Ghee", packSize: "500 ml", price: 320 },
-  "iodised-salt-1kg": { name: "Iodised Salt", packSize: "1 kg", price: 28 },
-  "sugar-1kg": { name: "Sugar", packSize: "1 kg", price: 46 },
-  "haldi-powder-200g": { name: "Haldi Powder", packSize: "200 g", price: 64 },
-  "lal-mirch-200g": { name: "Lal Mirch Powder", packSize: "200 g", price: 78 },
-  "assam-tea-250g": { name: "Assam Leaf Tea", packSize: "250 g", price: 145 },
-  "parle-g-pack": { name: "Parle-G", packSize: "Family Pack", price: 45 },
-  "instant-noodles-4pack": { name: "Instant Noodles", packSize: "4-Pack", price: 58 },
-  "salted-butter-100g": { name: "Salted Butter", packSize: "100 g", price: 58 },
-  "detergent-powder-1kg": { name: "Detergent Powder", packSize: "1 kg", price: 95 },
-  "dishwash-bar-3pack": { name: "Dishwash Bar", packSize: "3-Pack", price: 52 },
-};
+/* Default catalog — auto-seeded into MongoDB on first run */
+const DEFAULT_PRODUCTS = [
+  { id: "atta-5kg", name: "Chakki Fresh Atta", category: "Atta & Rice", packSize: "5 kg", price: 235, image: "images/atta-5kg.png", tint: "#F2ECE0", sortOrder: 1 },
+  { id: "basmati-rice-1kg", name: "Basmati Rice", category: "Atta & Rice", packSize: "1 kg", price: 115, image: "images/basmati-rice-1kg.png", tint: "#EFECE4", sortOrder: 2 },
+  { id: "toor-dal-1kg", name: "Arhar / Toor Dal", category: "Dal & Pulses", packSize: "1 kg", price: 155, image: "images/toor-dal-1kg.png", tint: "#F4ECDC", sortOrder: 3 },
+  { id: "moong-dal-1kg", name: "Moong Dal Dhuli", category: "Dal & Pulses", packSize: "1 kg", price: 128, image: "images/moong-dal-1kg.png", tint: "#F3EEDB", sortOrder: 4 },
+  { id: "mustard-oil-1l", name: "Mustard Oil", category: "Oil & Ghee", packSize: "1 L", price: 165, image: "images/mustard-oil-1l.png", tint: "#F2E9D5", sortOrder: 5 },
+  { id: "desi-ghee-500ml", name: "Desi Ghee", category: "Oil & Ghee", packSize: "500 ml", price: 320, image: "images/desi-ghee-500ml.png", tint: "#F5ECE0", sortOrder: 6 },
+  { id: "iodised-salt-1kg", name: "Iodised Salt", category: "Masala & Staples", packSize: "1 kg", price: 28, image: "images/iodised-salt-1kg.png", tint: "#EAECE8", sortOrder: 7 },
+  { id: "sugar-1kg", name: "Sugar", category: "Masala & Staples", packSize: "1 kg", price: 46, image: "images/sugar-1kg.png", tint: "#EFEDE8", sortOrder: 8 },
+  { id: "haldi-powder-200g", name: "Haldi Powder", category: "Masala & Staples", packSize: "200 g", price: 64, image: "images/haldi-powder-200g.png", tint: "#F6EDD6", sortOrder: 9 },
+  { id: "lal-mirch-200g", name: "Lal Mirch Powder", category: "Masala & Staples", packSize: "200 g", price: 78, image: "images/lal-mirch-200g.png", tint: "#F4E5DF", sortOrder: 10 },
+  { id: "assam-tea-250g", name: "Assam Leaf Tea", category: "Tea & Snacks", packSize: "250 g", price: 145, image: "images/assam-tea-250g.png", tint: "#EAE6DF", sortOrder: 11 },
+  { id: "parle-g-pack", name: "Parle-G", category: "Tea & Snacks", packSize: "Family Pack", price: 45, image: "images/parle-g-pack.png", tint: "#F3EAE0", sortOrder: 12 },
+  { id: "instant-noodles-4pack", name: "Instant Noodles", category: "Tea & Snacks", packSize: "4-Pack", price: 58, image: "images/instant-noodles-4pack.png", tint: "#F2E9DB", sortOrder: 13 },
+  { id: "salted-butter-100g", name: "Salted Butter", category: "Dairy", packSize: "100 g", price: 58, image: "images/salted-butter-100g.png", tint: "#F4EFE1", sortOrder: 14 },
+  { id: "detergent-powder-1kg", name: "Detergent Powder", category: "Home Care", packSize: "1 kg", price: 95, image: "images/detergent-powder-1kg.png", tint: "#E7EEEB", sortOrder: 15 },
+  { id: "dishwash-bar-3pack", name: "Dishwash Bar", category: "Home Care", packSize: "3-Pack", price: 52, image: "images/dishwash-bar-3pack.png", tint: "#E9EFEA", sortOrder: 16 },
+];
 
-/* ---------------- MONGODB SCHEMA & MODEL ---------------- */
+/* ---------------- MONGODB SCHEMAS & MODELS ---------------- */
+const productSchema = new mongoose.Schema(
+  {
+    id: { type: String, required: true, unique: true, index: true, trim: true },
+    name: { type: String, required: true, trim: true },
+    category: { type: String, required: true, trim: true },
+    packSize: { type: String, required: true, trim: true },
+    price: { type: Number, required: true, min: 1 },
+    image: { type: String, default: "", trim: true },
+    tint: { type: String, default: "#F2ECE0", trim: true },
+    active: { type: Boolean, default: true },
+    sortOrder: { type: Number, default: 100 },
+  },
+  {
+    timestamps: true,
+    versionKey: false,
+  }
+);
+
 const orderSchema = new mongoose.Schema(
   {
     orderId: { type: String, required: true, unique: true, index: true },
@@ -131,20 +149,61 @@ const orderSchema = new mongoose.Schema(
   }
 );
 
+const Product = mongoose.model("Product", productSchema);
 const Order = mongoose.model("Order", orderSchema);
 const phoneCooldown = new Map();
 
-/* ---------------- EMAIL SETUP ---------------- */
-function getTransporter() {
-  const user = String(process.env.GMAIL_USER || "").trim();
-  const pass = String(process.env.GMAIL_APP_PASSWORD || "").replace(/\s+/g, "");
-  if (!user || !pass || pass === "your_16_char_app_password") {
-    return null;
+async function seedDefaultProducts() {
+  const count = await Product.countDocuments();
+  if (count > 0) return;
+  await Product.insertMany(DEFAULT_PRODUCTS.map((p) => ({ ...p, active: true })));
+  console.log(`Seeded ${DEFAULT_PRODUCTS.length} default KR Mart products into MongoDB.`);
+}
+
+/* ---------------- BREVO HTTPS EMAIL SETUP ---------------- */
+function getBrevoConfig() {
+  const apiKey = String(process.env.BREVO_API_KEY || "").trim();
+  const senderEmail = String(process.env.BREVO_SENDER_EMAIL || STORE_RULES.ownerEmail || "").trim();
+  if (!apiKey || !senderEmail) return null;
+  return { apiKey, senderEmail };
+}
+
+async function sendBrevoEmail({ to, subject, text, html }) {
+  const cfg = getBrevoConfig();
+  const recipient = String(to || "").trim();
+  if (!cfg) {
+    console.warn("[Email skipped] Set BREVO_API_KEY and BREVO_SENDER_EMAIL in Render Environment Variables.");
+    return false;
   }
-  return nodemailer.createTransport({
-    service: "gmail",
-    auth: { user, pass },
-  });
+  if (!recipient) return false;
+
+  try {
+    const res = await fetch("https://api.brevo.com/v3/smtp/email", {
+      method: "POST",
+      headers: {
+        "api-key": cfg.apiKey,
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify({
+        sender: { name: STORE_RULES.storeName, email: cfg.senderEmail },
+        to: [{ email: recipient }],
+        subject,
+        textContent: text,
+        htmlContent: html,
+      }),
+    });
+
+    if (!res.ok) {
+      const errText = await res.text();
+      console.error(`Brevo API error (${res.status}):`, errText);
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.error("Brevo network error:", err.message);
+    return false;
+  }
 }
 
 function formatIstTime(isoString) {
@@ -182,12 +241,6 @@ function buildItemRowsHtml(items) {
 }
 
 async function sendOwnerEmail(order) {
-  const transporter = getTransporter();
-  if (!transporter) {
-    console.warn("[Email skipped] Set GMAIL_USER and GMAIL_APP_PASSWORD in .env to enable email alerts.");
-    return false;
-  }
-
   const feeText = order.deliveryFee === 0 ? "Free" : `₹${order.deliveryFee}`;
   const plainItems = order.items
     .map((i, idx) => `${idx + 1}. ${i.name} (${i.packSize}) x ${i.qty} = Rs.${i.lineTotal}`)
@@ -246,25 +299,16 @@ async function sendOwnerEmail(order) {
     </div>
   `;
 
-  try {
-    await transporter.sendMail({
-      from: `"${STORE_RULES.storeName}" <${process.env.GMAIL_USER}>`,
-      to: STORE_RULES.ownerEmail,
-      subject: `New COD Order ${order.orderId} — ₹${order.total} (${order.customer.name})`,
-      text: plainBody,
-      html: htmlBody,
-    });
-    return true;
-  } catch (err) {
-    console.error("Owner email error:", err.message);
-    return false;
-  }
+  return sendBrevoEmail({
+    to: STORE_RULES.ownerEmail,
+    subject: `New COD Order ${order.orderId} — ₹${order.total} (${order.customer.name})`,
+    text: plainBody,
+    html: htmlBody,
+  });
 }
 
 async function sendCustomerOrderEmail(order) {
   if (!order.customer.email) return false;
-  const transporter = getTransporter();
-  if (!transporter) return false;
 
   const feeText = order.deliveryFee === 0 ? "Free" : `₹${order.deliveryFee}`;
   const plainItems = order.items
@@ -322,25 +366,17 @@ async function sendCustomerOrderEmail(order) {
     </div>
   `;
 
-  try {
-    await transporter.sendMail({
-      from: `"${STORE_RULES.storeName}" <${process.env.GMAIL_USER}>`,
-      to: order.customer.email,
-      subject: `Order Confirmed ${order.orderId} — ${STORE_RULES.storeName}`,
-      text: plainBody,
-      html: htmlBody,
-    });
-    return true;
-  } catch (err) {
-    console.error("Customer confirmation email error:", err.message);
-    return false;
-  }
+  return sendBrevoEmail({
+    to: order.customer.email,
+    subject: `Order Confirmed ${order.orderId} — ${STORE_RULES.storeName}`,
+    text: plainBody,
+    html: htmlBody,
+  });
 }
 
 async function sendCustomerStatusEmail(order) {
   if (!order.customer.email) return { sent: false, note: "Customer did not provide an email." };
-  const transporter = getTransporter();
-  if (!transporter) return { sent: false, note: "Gmail SMTP not configured in .env." };
+  if (!getBrevoConfig()) return { sent: false, note: "Brevo API not configured in environment variables." };
 
   let heading = `Order Update: ${order.status}`;
   let message = `Your order status is now ${order.status}.`;
@@ -393,28 +429,19 @@ async function sendCustomerStatusEmail(order) {
     </div>
   `;
 
-  try {
-    await transporter.sendMail({
-      from: `"${STORE_RULES.storeName}" <${process.env.GMAIL_USER}>`,
-      to: order.customer.email,
-      subject: `${STORE_RULES.storeName} — ${order.orderId}: ${order.status}`,
-      text: plainBody,
-      html: htmlBody,
-    });
-    return { sent: true, note: "Status email sent to customer." };
-  } catch (err) {
-    console.error("Customer status email error:", err.message);
-    return { sent: false, note: "Status saved, but email failed to send." };
-  }
+  const ok = await sendBrevoEmail({
+    to: order.customer.email,
+    subject: `${STORE_RULES.storeName} — ${order.orderId}: ${order.status}`,
+    text: plainBody,
+    html: htmlBody,
+  });
+
+  return ok
+    ? { sent: true, note: "Status email sent to customer." }
+    : { sent: false, note: "Status saved, but email failed to send." };
 }
 
 async function sendOwnerReturnRequestEmail(order) {
-  const transporter = getTransporter();
-  if (!transporter) {
-    console.warn("[Email skipped] Set GMAIL_USER and GMAIL_APP_PASSWORD in .env to enable return alerts.");
-    return false;
-  }
-
   const rr = order.returnRequest;
   const plainBody = [
     `NEW RETURN REQUEST — ${STORE_RULES.storeName} (${STORE_RULES.storeArea})`,
@@ -455,26 +482,16 @@ async function sendOwnerReturnRequestEmail(order) {
     </div>
   `;
 
-  try {
-    await transporter.sendMail({
-      from: `"${STORE_RULES.storeName}" <${process.env.GMAIL_USER}>`,
-      to: STORE_RULES.ownerEmail,
-      subject: `Return Request ${order.orderId} — ${rr.reason}`,
-      text: plainBody,
-      html: htmlBody,
-    });
-    return true;
-  } catch (err) {
-    console.error("Owner return request email error:", err.message);
-    return false;
-  }
+  return sendBrevoEmail({
+    to: STORE_RULES.ownerEmail,
+    subject: `Return Request ${order.orderId} — ${rr.reason}`,
+    text: plainBody,
+    html: htmlBody,
+  });
 }
 
 async function sendCustomerReturnRequestEmail(order) {
   if (!order.customer.email) return false;
-  const transporter = getTransporter();
-  if (!transporter) return false;
-
   const rr = order.returnRequest;
   const plainBody = [
     `Hello ${order.customer.name},`,
@@ -506,28 +523,15 @@ async function sendCustomerReturnRequestEmail(order) {
     </div>
   `;
 
-  try {
-    await transporter.sendMail({
-      from: `"${STORE_RULES.storeName}" <${process.env.GMAIL_USER}>`,
-      to: order.customer.email,
-      subject: `Return Request Received — ${order.orderId}`,
-      text: plainBody,
-      html: htmlBody,
-    });
-    return true;
-  } catch (err) {
-    console.error("Customer return request email error:", err.message);
-    return false;
-  }
+  return sendBrevoEmail({
+    to: order.customer.email,
+    subject: `Return Request Received — ${order.orderId}`,
+    text: plainBody,
+    html: htmlBody,
+  });
 }
 
 async function sendOwnerCancelEmail(order) {
-  const transporter = getTransporter();
-  if (!transporter) {
-    console.warn("[Email skipped] Set GMAIL_USER and GMAIL_APP_PASSWORD in .env to enable cancel alerts.");
-    return false;
-  }
-
   const cancelTime = formatIstTime(order.cancelledAt || new Date().toISOString());
   const reason = order.cancelReason || "Not specified";
 
@@ -563,19 +567,12 @@ async function sendOwnerCancelEmail(order) {
     </div>
   `;
 
-  try {
-    await transporter.sendMail({
-      from: `"${STORE_RULES.storeName}" <${process.env.GMAIL_USER}>`,
-      to: STORE_RULES.ownerEmail,
-      subject: `Cancelled ${order.orderId} — ₹${order.total} (${order.customer.name})`,
-      text: plainBody,
-      html: htmlBody,
-    });
-    return true;
-  } catch (err) {
-    console.error("Owner cancel email error:", err.message);
-    return false;
-  }
+  return sendBrevoEmail({
+    to: STORE_RULES.ownerEmail,
+    subject: `Cancelled ${order.orderId} — ₹${order.total} (${order.customer.name})`,
+    text: plainBody,
+    html: htmlBody,
+  });
 }
 
 /* ---------------- HELPERS & AUTH ---------------- */
@@ -590,12 +587,37 @@ function isValidEmail(email) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email || "").trim());
 }
 
+function slugifyProductId(name, packSize) {
+  const base = `${name}-${packSize}`
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 40);
+  return base || `item-${crypto.randomBytes(3).toString("hex")}`;
+}
+
+function sanitizeImagePath(raw) {
+  const val = String(raw || "").trim();
+  if (!val) return "";
+  if (/^https?:\/\//i.test(val)) return val.slice(0, 500);
+  const cleaned = val.replace(/^\/+/, "");
+  if (/^images\/[a-zA-Z0-9._\-\/]+$/.test(cleaned) && !cleaned.includes("..")) {
+    return cleaned;
+  }
+  return null;
+}
+
+function sanitizeTint(raw) {
+  const val = String(raw || "").trim();
+  return /^#[0-9a-fA-F]{6}$/.test(val) ? val.toUpperCase() : "#F2ECE0";
+}
+
 function verifyAdminKey(req, res, next) {
   const configuredKey = String(process.env.ADMIN_KEY || "").trim();
   if (!configuredKey || configuredKey === "change_this_to_a_strong_password") {
     return res.status(503).json({
       ok: false,
-      error: "Please set a strong ADMIN_KEY inside your .env file first.",
+      error: "Please set a strong ADMIN_KEY inside your environment variables first.",
     });
   }
 
@@ -620,7 +642,39 @@ function cleanExpiredCooldowns() {
   }
 }
 
-/* ---------------- MIDDLEWARE & STATIC FILES ---------------- */
+/* ---------------- CORS (Express 5 Safe) & STATIC ---------------- */
+const ALLOWED_ORIGINS = new Set([
+  "https://kr-mart.onrender.com",
+  "http://localhost:3000",
+  "http://127.0.0.1:3000",
+  "http://localhost:5500",
+  "http://127.0.0.1:5500",
+  "https://localhost",
+  "http://localhost",
+  "capacitor://localhost",
+]);
+
+if (process.env.ALLOWED_ORIGINS) {
+  process.env.ALLOWED_ORIGINS.split(",")
+    .map((o) => o.trim().replace(/\/+$/, ""))
+    .filter(Boolean)
+    .forEach((o) => ALLOWED_ORIGINS.add(o));
+}
+
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+  if (origin && ALLOWED_ORIGINS.has(origin)) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Vary", "Origin");
+    res.setHeader("Access-Control-Allow-Methods", "GET,POST,PUT,PATCH,DELETE,OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type, x-admin-key");
+  }
+  if (req.method === "OPTIONS") {
+    return res.sendStatus(204);
+  }
+  next();
+});
+
 app.use(express.json({ limit: "50kb" }));
 app.use(express.static(path.join(__dirname, "public")));
 
@@ -634,7 +688,21 @@ app.get("/api/health", (_req, res) => {
     ok: true,
     service: `${STORE_RULES.storeName} API`,
     dbConnected: mongoose.connection.readyState === 1,
+    emailConfigured: Boolean(getBrevoConfig()),
   });
+});
+
+app.get("/api/products", async (_req, res) => {
+  try {
+    const products = await Product.find({ active: true })
+      .sort({ sortOrder: 1, name: 1 })
+      .select("-_id id name category packSize price image tint sortOrder")
+      .lean();
+    res.json({ ok: true, products });
+  } catch (err) {
+    console.error("GET /api/products error:", err);
+    res.status(500).json({ ok: false, error: "Could not load products." });
+  }
 });
 
 app.post("/api/orders", async (req, res) => {
@@ -677,16 +745,20 @@ app.post("/api/orders", async (req, res) => {
       return res.status(400).json({ ok: false, error: "Cart items list is invalid." });
     }
 
+    const requestedIds = incomingItems.map((row) => String(row && row.id ? row.id : "").trim());
+    const dbProducts = await Product.find({ id: { $in: requestedIds }, active: true }).lean();
+    const productMap = new Map(dbProducts.map((p) => [p.id, p]));
+
     const verifiedItems = [];
     let subtotal = 0;
 
     for (const row of incomingItems) {
-      const id = String(row && row.id ? row.id : "");
-      const product = PRODUCT_CATALOG[id];
+      const id = String(row && row.id ? row.id : "").trim();
+      const product = productMap.get(id);
       const qty = Math.floor(Number(row && row.qty));
 
       if (!product || !Number.isFinite(qty) || qty < 1 || qty > STORE_RULES.maxQtyPerItem) {
-        return res.status(400).json({ ok: false, error: `Invalid item or quantity: ${id}` });
+        return res.status(400).json({ ok: false, error: `Invalid or unavailable item: ${id}` });
       }
 
       const lineTotal = product.price * qty;
@@ -701,6 +773,7 @@ app.post("/api/orders", async (req, res) => {
       });
     }
 
+    // Free delivery on orders of ₹500 or more (₹25 below ₹500)
     const deliveryFee = subtotal >= STORE_RULES.freeDeliveryMin ? 0 : STORE_RULES.deliveryFee;
     const total = subtotal + deliveryFee;
     const nowIso = new Date().toISOString();
@@ -729,7 +802,6 @@ app.post("/api/orders", async (req, res) => {
     const savedOrder = savedDoc.toObject();
     phoneCooldown.set(phone, Date.now() + STORE_RULES.rateLimitMs);
 
-    // Send emails in background so response does not time out on Render
     Promise.all([
       sendOwnerEmail(savedOrder),
       sendCustomerOrderEmail(savedOrder),
@@ -744,8 +816,8 @@ app.post("/api/orders", async (req, res) => {
       deliveryFee: savedOrder.deliveryFee,
       total: savedOrder.total,
       status: savedOrder.status,
-      ownerEmailSent: true,
-      customerEmailSent: Boolean(savedOrder.customer.email),
+      ownerEmailSent: Boolean(getBrevoConfig()),
+      customerEmailSent: Boolean(getBrevoConfig() && savedOrder.customer.email),
     });
   } catch (err) {
     console.error("POST /api/orders error:", err);
@@ -863,7 +935,6 @@ app.post("/api/orders/:orderId/return-request", async (req, res) => {
     await target.save();
     const orderObj = target.toObject();
 
-    // Send emails in background so response does not time out on Render
     Promise.all([
       sendOwnerReturnRequestEmail(orderObj),
       sendCustomerReturnRequestEmail(orderObj),
@@ -873,8 +944,8 @@ app.post("/api/orders/:orderId/return-request", async (req, res) => {
       ok: true,
       message: "Return request submit ho gayi hai. Pickup ke liye shop se jald contact kiya jayega.",
       pickupFeeNote: orderObj.returnRequest.pickupFeeNote,
-      ownerEmailSent: true,
-      customerEmailSent: Boolean(orderObj.customer.email),
+      ownerEmailSent: Boolean(getBrevoConfig()),
+      customerEmailSent: Boolean(getBrevoConfig() && orderObj.customer.email),
     });
   } catch (err) {
     console.error("POST /api/orders/:orderId/return-request error:", err);
@@ -940,7 +1011,6 @@ app.post("/api/orders/:orderId/cancel", async (req, res) => {
     await target.save();
     const orderObj = target.toObject();
 
-    // Send emails in background so response does not time out on Render
     Promise.all([
       sendOwnerCancelEmail(orderObj),
       sendCustomerStatusEmail(orderObj),
@@ -951,8 +1021,8 @@ app.post("/api/orders/:orderId/cancel", async (req, res) => {
       message: `Order ${orderObj.orderId} cancel ho gaya hai.`,
       orderId: orderObj.orderId,
       status: orderObj.status,
-      ownerEmailSent: true,
-      customerEmailSent: Boolean(orderObj.customer.email),
+      ownerEmailSent: Boolean(getBrevoConfig()),
+      customerEmailSent: Boolean(getBrevoConfig() && orderObj.customer.email),
     });
   } catch (err) {
     console.error("POST /api/orders/:orderId/cancel error:", err);
@@ -1041,11 +1111,15 @@ app.patch("/api/admin/orders/:orderId/status", verifyAdminKey, async (req, res) 
       STATUSES_WITH_CUSTOMER_EMAIL.includes(newStatus)
     ) {
       if (orderObj.customer && orderObj.customer.email) {
-        emailSent = true;
-        emailNote = "Status saved. Customer email triggered in background.";
-        sendCustomerStatusEmail(orderObj).catch((err) =>
-          console.error("Background status email error:", err.message)
-        );
+        if (getBrevoConfig()) {
+          emailSent = true;
+          emailNote = "Status saved. Customer email triggered via Brevo.";
+          sendCustomerStatusEmail(orderObj).catch((err) =>
+            console.error("Background status email error:", err.message)
+          );
+        } else {
+          emailNote = "Status saved, but Brevo API key is not configured.";
+        }
       } else {
         emailNote = "Customer did not provide an email.";
       }
@@ -1063,6 +1137,120 @@ app.patch("/api/admin/orders/:orderId/status", verifyAdminKey, async (req, res) 
   }
 });
 
+/* ---------------- OWNER ADMIN PRODUCT ROUTES ---------------- */
+app.get("/api/admin/products", verifyAdminKey, async (_req, res) => {
+  try {
+    const products = await Product.find()
+      .sort({ sortOrder: 1, name: 1 })
+      .select("-_id id name category packSize price image tint active sortOrder")
+      .lean();
+    res.json({ ok: true, products });
+  } catch (err) {
+    console.error("GET /api/admin/products error:", err);
+    res.status(500).json({ ok: false, error: "Could not load products." });
+  }
+});
+
+app.post("/api/admin/products", verifyAdminKey, async (req, res) => {
+  try {
+    const b = req.body || {};
+    const name = String(b.name || "").trim();
+    const category = String(b.category || "").trim();
+    const packSize = String(b.packSize || "").trim();
+    const price = Number(b.price);
+    const image = sanitizeImagePath(b.image);
+    const tint = sanitizeTint(b.tint);
+    const active = b.active !== false;
+    const sortOrder = Number.isFinite(Number(b.sortOrder)) ? Number(b.sortOrder) : 100;
+
+    if (!name || !category || !packSize || !Number.isFinite(price) || price < 1) {
+      return res.status(400).json({ ok: false, error: "Name, category, pack size aur valid price (₹1+) required hain." });
+    }
+    if (image === null) {
+      return res.status(400).json({ ok: false, error: "Image path sirf https://... ya images/filename.png format mein hona chahiye." });
+    }
+
+    let id = b.id ? slugifyProductId(String(b.id), "") : slugifyProductId(name, packSize);
+    if (await Product.exists({ id })) {
+      id = `${id}-${crypto.randomBytes(2).toString("hex")}`;
+    }
+
+    const created = await Product.create({
+      id,
+      name,
+      category,
+      packSize,
+      price: Math.round(price),
+      image,
+      tint,
+      active,
+      sortOrder,
+    });
+
+    const out = created.toObject();
+    delete out._id;
+    return res.status(201).json({ ok: true, product: out });
+  } catch (err) {
+    if (err && err.code === 11000) {
+      return res.status(409).json({ ok: false, error: "Ye product ID pehle se exist karta hai." });
+    }
+    console.error("POST /api/admin/products error:", err);
+    return res.status(500).json({ ok: false, error: "Could not create product." });
+  }
+});
+
+app.put("/api/admin/products/:id", verifyAdminKey, async (req, res) => {
+  try {
+    const id = String(req.params.id || "").trim();
+    const b = req.body || {};
+    const name = String(b.name || "").trim();
+    const category = String(b.category || "").trim();
+    const packSize = String(b.packSize || "").trim();
+    const price = Number(b.price);
+    const image = sanitizeImagePath(b.image);
+    const tint = sanitizeTint(b.tint);
+    const active = b.active !== false;
+    const sortOrder = Number.isFinite(Number(b.sortOrder)) ? Number(b.sortOrder) : 100;
+
+    if (!name || !category || !packSize || !Number.isFinite(price) || price < 1) {
+      return res.status(400).json({ ok: false, error: "Name, category, pack size aur valid price (₹1+) required hain." });
+    }
+    if (image === null) {
+      return res.status(400).json({ ok: false, error: "Image path sirf https://... ya images/filename.png format mein hona chahiye." });
+    }
+
+    const updated = await Product.findOneAndUpdate(
+      { id },
+      { name, category, packSize, price: Math.round(price), image, tint, active, sortOrder },
+      { new: true, runValidators: true }
+    )
+      .select("-_id id name category packSize price image tint active sortOrder")
+      .lean();
+
+    if (!updated) {
+      return res.status(404).json({ ok: false, error: "Product nahi mila." });
+    }
+    return res.json({ ok: true, product: updated });
+  } catch (err) {
+    console.error("PUT /api/admin/products/:id error:", err);
+    return res.status(500).json({ ok: false, error: "Could not update product." });
+  }
+});
+
+app.delete("/api/admin/products/:id", verifyAdminKey, async (req, res) => {
+  try {
+    const id = String(req.params.id || "").trim();
+    const deleted = await Product.findOneAndDelete({ id });
+    if (!deleted) {
+      return res.status(404).json({ ok: false, error: "Product nahi mila." });
+    }
+    return res.json({ ok: true });
+  } catch (err) {
+    console.error("DELETE /api/admin/products/:id error:", err);
+    return res.status(500).json({ ok: false, error: "Could not delete product." });
+  }
+});
+
 app.use((err, _req, res, next) => {
   if (err && err.type === "entity.parse.failed") {
     return res.status(400).json({ ok: false, error: "Invalid JSON payload." });
@@ -1074,25 +1262,26 @@ app.use((err, _req, res, next) => {
 async function startServer() {
   const mongoUri = String(process.env.MONGODB_URI || "").trim();
   if (!mongoUri) {
-    console.error("ERROR: MONGODB_URI is missing in your .env file!");
+    console.error("ERROR: MONGODB_URI is missing in environment variables!");
     process.exit(1);
   }
 
   try {
     await mongoose.connect(mongoUri);
     console.log("Connected to MongoDB Atlas!");
+    await seedDefaultProducts();
   } catch (err) {
     console.error("MongoDB connection error:", err.message);
     process.exit(1);
   }
 
-  app.listen(PORT, (err) => {
+  app.listen(PORT, "0.0.0.0", (err) => {
     if (err) {
       console.error("Server start error:", err.message);
       process.exit(1);
     }
-    console.log(`KR Mart running at http://localhost:${PORT}`);
-    console.log(`Owner dashboard: http://localhost:${PORT}/admin`);
+    console.log(`KR Mart running on port ${PORT}`);
+    console.log(`Owner dashboard: /admin`);
   });
 }
 

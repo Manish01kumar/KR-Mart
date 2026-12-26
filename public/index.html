@@ -346,7 +346,7 @@
           <a href="#location">Location</a>
           <a href="#terms">Terms &amp; Returns</a>
           <button type="button" class="footer-link-btn" id="footerOrdersBtn">Recent Orders</button>
-          <a href="/admin">Owner Login</a>
+          <a href="https://kr-mart.onrender.com/admin" target="_blank" rel="noopener noreferrer">Owner Login</a>
         </nav>
       </div>
 
@@ -857,6 +857,7 @@
     ]);
 
     const origFetch = window.fetch.bind(window);
+    const krApi = (p) => `${window.KR_API_BASE || ""}${p}`;
     const statusCache = {};
     let activeOrderId = "";
     let activeSavedPhone = "";
@@ -1038,6 +1039,7 @@
     function findCardContainer(textNode, orderId) {
       let el = textNode.parentElement;
       if (!el || SKIP_TAGS.has(el.tagName) || isOwnUi(el)) return null;
+      if (el.closest(".order-card")) return null;
 
       while (el && el.parentElement && INLINE_TAGS.has(el.tagName)) {
         el = el.parentElement;
@@ -1076,7 +1078,7 @@
       fetchingStatuses = true;
       try {
         const res = await origFetch(
-          `/api/orders/statuses?ids=${encodeURIComponent(ids.slice(0, 25).join(","))}`
+          krApi(`/api/orders/statuses?ids=${encodeURIComponent(ids.slice(0, 25).join(","))}`)
         );
         if (!res.ok) return;
         const data = await res.json();
@@ -1158,7 +1160,7 @@
 
       try {
         const res = await origFetch(
-          `/api/orders/${encodeURIComponent(activeOrderId)}/cancel`,
+          krApi(`/api/orders/${encodeURIComponent(activeOrderId)}/cancel`),
           {
             method: "POST",
             headers: { "Content-Type": "application/json" },

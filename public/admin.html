@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>KR Mart — Owner Orders Panel</title>
+  <title>KR Mart — Owner Panel</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&display=swap" rel="stylesheet">
@@ -30,7 +30,7 @@
       line-height: 1.5;
     }
     [hidden] { display: none !important; }
-    .container { max-width: 1000px; margin: 0 auto; padding: 20px 14px; }
+    .container { max-width: 1020px; margin: 0 auto; padding: 20px 14px; }
     header {
       display: flex;
       flex-wrap: wrap;
@@ -46,6 +46,11 @@
       font-family: "Bricolage Grotesque", sans-serif;
       font-size: 1.45rem;
       letter-spacing: -0.02em;
+    }
+    h2 {
+      margin: 0 0 12px;
+      font-family: "Bricolage Grotesque", sans-serif;
+      font-size: 1.15rem;
     }
     .sub { margin: 2px 0 0; font-size: 0.85rem; color: var(--muted); }
     .btn {
@@ -64,39 +69,68 @@
       align-items: center;
       justify-content: center;
     }
-    .btn-primary {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: var(--surface);
-    }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+    .btn-danger { background: var(--danger); border-color: var(--danger); color: var(--surface); }
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 18px;
+      margin-bottom: 14px;
     }
     .login-box { max-width: 420px; margin: 40px auto; }
-    .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
-    .field label { font-size: 0.86rem; font-weight: 600; }
+    .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; }
+    .field label { font-size: 0.84rem; font-weight: 600; }
     input, select {
-      min-height: 42px;
-      padding: 0 12px;
+      min-height: 40px;
+      padding: 0 11px;
       border: 1px solid var(--border-strong);
       border-radius: 6px;
       background: var(--surface);
       color: var(--text);
       font: inherit;
-      font-size: 0.92rem;
+      font-size: 0.9rem;
+    }
+    input[type="color"] { padding: 2px 4px; width: 64px; cursor: pointer; }
+    .pw-toggle {
+      align-self: flex-start;
+      margin-top: 2px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--accent);
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
     }
     .err { margin: 8px 0 0; color: var(--danger); font-size: 0.84rem; }
+    .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+    .tabs .btn.is-active { background: var(--accent); border-color: var(--accent); color: var(--surface); }
     .stats {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
       gap: 12px;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
     }
-    .stat-label { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .stat-label { font-size: 0.76rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
     .stat-val { font-size: 1.35rem; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 2px; }
+    .returns-box {
+      border: 1px solid #f59e0b;
+      background: #fffbeb;
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+    }
+    .returns-box h3 { margin: 0; font-size: 1rem; color: #92400e; }
+    .return-item {
+      background: #fff;
+      border: 1px solid #fde68a;
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-top: 8px;
+      font-size: 0.86rem;
+    }
     .orders-list { display: flex; flex-direction: column; gap: 12px; }
     .order-head {
       display: flex;
@@ -110,7 +144,6 @@
     .order-id { font-family: "Bricolage Grotesque", sans-serif; font-weight: 700; font-size: 1.05rem; }
     .order-amt { font-weight: 700; font-size: 1.08rem; color: var(--accent); font-variant-numeric: tabular-nums; }
     .meta { font-size: 0.88rem; margin: 3px 0; }
-    .meta strong { font-weight: 600; }
     .items-line {
       margin-top: 8px;
       padding: 10px 12px;
@@ -118,25 +151,72 @@
       background: var(--surface-muted);
       font-size: 0.86rem;
     }
-    .controls {
-      margin-top: 12px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-    }
+    .controls { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .note { font-size: 0.8rem; color: var(--muted); }
     .ok-note { color: var(--accent); font-weight: 600; }
     .warn-note { color: var(--tag); font-weight: 600; }
     .header-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+    .prod-grid-form {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+    }
+    .preview-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+      margin: 8px 0 14px;
+    }
+    .img-preview-box {
+      width: 96px;
+      height: 76px;
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      background: var(--surface-muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      font-size: 0.72rem;
+      color: var(--muted);
+      text-align: center;
+      padding: 4px;
+    }
+    .img-preview-box img { width: 100%; height: 100%; object-fit: contain; }
+    .prod-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .prod-row:last-child { border-bottom: 0; }
+    .prod-row-left { display: flex; align-items: center; gap: 12px; }
+    .prod-thumb {
+      width: 60px;
+      height: 48px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      font-size: 0.68rem;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+    .prod-thumb img { width: 100%; height: 100%; object-fit: contain; }
   </style>
 </head>
 <body>
   <div class="container">
     <header>
       <div>
-        <h1>KR Mart — Owner Orders Panel</h1>
-        <p class="sub">Status update karte hi email dene wale customers ko automatic mail chala jayega.</p>
+        <h1>KR Mart — Owner Panel</h1>
+        <p class="sub">Orders manage karein, customer emails Brevo se automatic jaayenge, aur products/photos update karein.</p>
       </div>
       <div class="header-btns">
         <a href="/" class="btn">View Store</a>
@@ -148,31 +228,109 @@
     <section class="card login-box" id="loginView">
       <form id="loginForm">
         <div class="field">
-          <label for="adminKeyInput">Admin Password (ADMIN_KEY from .env)</label>
+          <label for="adminKeyInput">Admin Password (ADMIN_KEY)</label>
           <input type="password" id="adminKeyInput" placeholder="Enter ADMIN_KEY" autocomplete="current-password" required>
+          <button type="button" class="pw-toggle" id="pwToggleBtn">Show Password</button>
         </div>
-        <button type="submit" class="btn btn-primary" style="width:100%;">Open Orders</button>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Open Owner Panel</button>
         <p class="err" id="loginError" role="alert"></p>
       </form>
     </section>
 
     <section id="dashboardView" hidden>
-      <div class="stats">
-        <div class="card">
-          <div class="stat-label">Total Orders</div>
-          <div class="stat-val" id="statTotalOrders">0</div>
-        </div>
-        <div class="card">
-          <div class="stat-label">COD Pending</div>
-          <div class="stat-val" id="statPending">0</div>
-        </div>
-        <div class="card">
-          <div class="stat-label">Cash Collected (Done)</div>
-          <div class="stat-val" id="statCollected">₹0</div>
-        </div>
+      <div class="tabs">
+        <button type="button" class="btn is-active" id="tabOrders">Orders &amp; Returns</button>
+        <button type="button" class="btn" id="tabProducts">Products &amp; Photos</button>
       </div>
 
-      <div class="orders-list" id="ordersList"></div>
+      <!-- ORDERS PANEL -->
+      <div id="ordersPanel">
+        <div class="stats">
+          <div class="card" style="margin-bottom:0;">
+            <div class="stat-label">Total Orders</div>
+            <div class="stat-val" id="statTotalOrders">0</div>
+          </div>
+          <div class="card" style="margin-bottom:0;">
+            <div class="stat-label">COD Pending</div>
+            <div class="stat-val" id="statPending">0</div>
+          </div>
+          <div class="card" style="margin-bottom:0;">
+            <div class="stat-label">Cash Collected (Done)</div>
+            <div class="stat-val" id="statCollected">₹0</div>
+          </div>
+        </div>
+
+        <div class="returns-box" id="returnsBox" hidden>
+          <div class="controls" style="margin-top:0;justify-content:space-between;">
+            <h3 id="returnsTitle">Pending Return Requests</h3>
+            <button type="button" class="btn" id="refreshReturnsBtn" style="min-height:32px;font-size:0.78rem;">Refresh Returns</button>
+          </div>
+          <div id="returnsList"></div>
+        </div>
+
+        <div class="orders-list" id="ordersList"></div>
+      </div>
+
+      <!-- PRODUCTS PANEL -->
+      <div id="productsPanel" hidden>
+        <div class="card">
+          <h2 id="productFormTitle">Add New Product</h2>
+          <form id="productForm">
+            <input type="hidden" id="prodEditId">
+            <div class="prod-grid-form">
+              <div class="field">
+                <label for="prodName">Product Name *</label>
+                <input type="text" id="prodName" placeholder="e.g., Mustard Oil" required>
+              </div>
+              <div class="field">
+                <label for="prodCategory">Category *</label>
+                <input type="text" id="prodCategory" placeholder="e.g., Oil & Ghee" required>
+              </div>
+              <div class="field">
+                <label for="prodPack">Pack Size *</label>
+                <input type="text" id="prodPack" placeholder="e.g., 1 L" required>
+              </div>
+              <div class="field">
+                <label for="prodPrice">Price (₹) *</label>
+                <input type="number" id="prodPrice" min="1" step="1" required>
+              </div>
+              <div class="field">
+                <label for="prodSort">Sort Order</label>
+                <input type="number" id="prodSort" value="100" step="1">
+              </div>
+              <div class="field">
+                <label for="prodTint">Card Background Tint</label>
+                <input type="color" id="prodTint" value="#F2ECE0">
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="prodImage">Image Path or URL (Optional)</label>
+              <input type="text" id="prodImage" placeholder="images/mustard-oil-1l.png OR https://...">
+              <span class="note">Local folder photo ke liye <code>images/filename.png</code> likhein, ya kisi direct HTTPS image ka link paste karein.</span>
+            </div>
+
+            <div class="preview-row">
+              <div class="img-preview-box" id="prodImgPreview">No image</div>
+              <label style="display:flex;align-items:center;gap:8px;font-size:0.88rem;font-weight:600;cursor:pointer;">
+                <input type="checkbox" id="prodActive" checked style="min-height:auto;width:16px;height:16px;">
+                Store par visible rakhein
+              </label>
+            </div>
+
+            <div class="controls" style="margin-top:0;">
+              <button type="submit" class="btn btn-primary" id="saveProdBtn">Save Product</button>
+              <button type="button" class="btn" id="cancelEditBtn" hidden>Cancel Edit</button>
+              <span class="note" id="prodFormMsg"></span>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2>All Store Products (<span id="prodCount">0</span>)</h2>
+          <div id="productsList"></div>
+        </div>
+      </div>
     </section>
   </div>
 
@@ -181,6 +339,7 @@
 
     const KEY_STORAGE = "kr_admin_key";
     let adminKey = sessionStorage.getItem(KEY_STORAGE) || "";
+    let cachedProducts = [];
     let allowedStatuses = [
       "Confirmed — COD Pending",
       "Out for Delivery",
@@ -193,13 +352,40 @@
     const dashboardView = document.getElementById("dashboardView");
     const loginForm = document.getElementById("loginForm");
     const adminKeyInput = document.getElementById("adminKeyInput");
+    const pwToggleBtn = document.getElementById("pwToggleBtn");
     const loginError = document.getElementById("loginError");
     const refreshBtn = document.getElementById("refreshBtn");
     const logoutBtn = document.getElementById("logoutBtn");
+    const tabOrders = document.getElementById("tabOrders");
+    const tabProducts = document.getElementById("tabProducts");
+    const ordersPanel = document.getElementById("ordersPanel");
+    const productsPanel = document.getElementById("productsPanel");
+
     const ordersList = document.getElementById("ordersList");
     const statTotalOrders = document.getElementById("statTotalOrders");
     const statPending = document.getElementById("statPending");
     const statCollected = document.getElementById("statCollected");
+    const returnsBox = document.getElementById("returnsBox");
+    const returnsTitle = document.getElementById("returnsTitle");
+    const returnsList = document.getElementById("returnsList");
+    const refreshReturnsBtn = document.getElementById("refreshReturnsBtn");
+
+    const productForm = document.getElementById("productForm");
+    const productFormTitle = document.getElementById("productFormTitle");
+    const prodEditId = document.getElementById("prodEditId");
+    const prodName = document.getElementById("prodName");
+    const prodCategory = document.getElementById("prodCategory");
+    const prodPack = document.getElementById("prodPack");
+    const prodPrice = document.getElementById("prodPrice");
+    const prodSort = document.getElementById("prodSort");
+    const prodTint = document.getElementById("prodTint");
+    const prodImage = document.getElementById("prodImage");
+    const prodActive = document.getElementById("prodActive");
+    const prodImgPreview = document.getElementById("prodImgPreview");
+    const cancelEditBtn = document.getElementById("cancelEditBtn");
+    const prodFormMsg = document.getElementById("prodFormMsg");
+    const prodCount = document.getElementById("prodCount");
+    const productsList = document.getElementById("productsList");
 
     function escapeHtml(val) {
       const div = document.createElement("div");
@@ -211,23 +397,86 @@
       return `₹${Number(num || 0).toLocaleString("en-IN")}`;
     }
 
-    async function fetchOrders() {
-      loginError.textContent = "";
-      const res = await fetch("/api/admin/orders", {
-        headers: { "x-admin-key": adminKey },
+    function resolvePreviewUrl(raw) {
+      const v = String(raw || "").trim();
+      if (!v) return "";
+      if (/^https?:\/\//i.test(v)) return v;
+      return "/" + v.replace(/^\/+/, "");
+    }
+
+    function updateImagePreview() {
+      const src = resolvePreviewUrl(prodImage.value);
+      if (!src) {
+        prodImgPreview.textContent = "No image";
+        return;
+      }
+      const img = document.createElement("img");
+      img.alt = "Preview";
+      img.onerror = () => { prodImgPreview.textContent = "Not found"; };
+      img.src = src;
+      prodImgPreview.innerHTML = "";
+      prodImgPreview.appendChild(img);
+    }
+
+    function setTab(tab) {
+      const isOrders = tab === "orders";
+      ordersPanel.hidden = !isOrders;
+      productsPanel.hidden = isOrders;
+      tabOrders.classList.toggle("is-active", isOrders);
+      tabProducts.classList.toggle("is-active", !isOrders);
+    }
+
+    async function fetchJson(url, options = {}) {
+      const res = await fetch(url, {
+        ...options,
+        headers: {
+          "Content-Type": "application/json",
+          "x-admin-key": adminKey,
+          ...(options.headers || {}),
+        },
       });
       const data = await res.json();
       if (!res.ok || !data.ok) {
-        throw new Error(data.error || "Login failed.");
+        throw new Error(data.error || "Request failed.");
       }
-
-      if (Array.isArray(data.allowedStatuses)) {
-        allowedStatuses = data.allowedStatuses;
-      }
-      renderDashboard(data.orders || []);
+      return data;
     }
 
-    function renderDashboard(orders) {
+    async function fetchOrders() {
+      const data = await fetchJson("/api/admin/orders");
+      if (Array.isArray(data.allowedStatuses)) allowedStatuses = data.allowedStatuses;
+      renderOrders(data.orders || []);
+    }
+
+    async function fetchReturns() {
+      try {
+        const data = await fetchJson("/api/admin/return-requests");
+        const items = data.requests || [];
+        if (items.length === 0) {
+          returnsBox.hidden = true;
+          return;
+        }
+        returnsTitle.textContent = `Pending Return Requests (${items.length})`;
+        returnsList.innerHTML = items.map((item) => {
+          const rr = item.returnRequest || {};
+          const when = rr.requestedAt ? new Date(rr.requestedAt).toLocaleString("en-IN") : "";
+          return `
+            <div class="return-item">
+              <strong>${escapeHtml(item.orderId)}</strong> · ₹${escapeHtml(item.total)} · ${escapeHtml(when)}<br>
+              Customer: ${escapeHtml(item.customerName)} · <a href="tel:+91${escapeHtml(item.phone)}">+91 ${escapeHtml(item.phone)}</a><br>
+              <strong>Reason:</strong> ${escapeHtml(rr.reason)}<br>
+              ${rr.note ? `<strong>Note:</strong> ${escapeHtml(rr.note)}<br>` : ""}
+              <strong>Fee:</strong> ${escapeHtml(rr.pickupFeeNote)}<br>
+              <span style="color:#92400e;font-size:0.78rem;">Pickup &amp; refund ke baad neeche status <b>Returned</b> karke <b>Update Status</b> dabayein.</span>
+            </div>`;
+        }).join("");
+        returnsBox.hidden = false;
+      } catch {
+        returnsBox.hidden = true;
+      }
+    }
+
+    function renderOrders(orders) {
       loginView.hidden = true;
       dashboardView.hidden = false;
       refreshBtn.hidden = false;
@@ -235,9 +484,7 @@
 
       statTotalOrders.textContent = String(orders.length);
       const pendingCount = orders.filter((o) => o.status === "Confirmed — COD Pending" || o.status === "Out for Delivery").length;
-      const doneCash = orders
-        .filter((o) => o.status === "Delivered — Done")
-        .reduce((sum, o) => sum + Number(o.total || 0), 0);
+      const doneCash = orders.filter((o) => o.status === "Delivered — Done").reduce((sum, o) => sum + Number(o.total || 0), 0);
       statPending.textContent = String(pendingCount);
       statCollected.textContent = formatINR(doneCash);
 
@@ -250,6 +497,7 @@
       orders.forEach((order) => {
         const card = document.createElement("article");
         card.className = "card";
+        card.style.marginBottom = "0";
 
         const itemsText = (order.items || [])
           .map((i) => `${i.name} (${i.packSize}) x ${i.qty} = ${formatINR(i.lineTotal)}`)
@@ -288,22 +536,14 @@
           msgEl.className = "note";
           msgEl.textContent = "Saving...";
           try {
-            const res = await fetch(`/api/admin/orders/${encodeURIComponent(order.orderId)}/status`, {
+            const data = await fetchJson(`/api/admin/orders/${encodeURIComponent(order.orderId)}/status`, {
               method: "PATCH",
-              headers: {
-                "Content-Type": "application/json",
-                "x-admin-key": adminKey,
-              },
               body: JSON.stringify({ status: select.value }),
             });
-            const data = await res.json();
-            if (!res.ok || !data.ok) {
-              throw new Error(data.error || "Failed to update status.");
-            }
             order.status = data.order.status;
             msgEl.className = data.emailSent ? "note ok-note" : "note warn-note";
             msgEl.textContent = `Saved (${data.emailNote || "updated"})`;
-            setTimeout(() => fetchOrders().catch(() => {}), 1800);
+            setTimeout(() => { fetchOrders().catch(() => {}); fetchReturns(); }, 1500);
           } catch (err) {
             msgEl.className = "err";
             msgEl.textContent = err.message;
@@ -316,11 +556,142 @@
       });
     }
 
+    async function fetchProducts() {
+      const data = await fetchJson("/api/admin/products");
+      cachedProducts = data.products || [];
+      prodCount.textContent = String(cachedProducts.length);
+      productsList.innerHTML = "";
+
+      if (cachedProducts.length === 0) {
+        productsList.innerHTML = `<p class="note">No products yet.</p>`;
+        return;
+      }
+
+      cachedProducts.forEach((p) => {
+        const row = document.createElement("div");
+        row.className = "prod-row";
+        const src = resolvePreviewUrl(p.image);
+        const thumbHtml = src
+          ? `<img src="${escapeHtml(src)}" alt="${escapeHtml(p.name)}" onerror="this.parentElement.textContent='No pic'">`
+          : "No pic";
+
+        row.innerHTML = `
+          <div class="prod-row-left">
+            <div class="prod-thumb" style="background:${escapeHtml(p.tint || "#F2ECE0")}">${thumbHtml}</div>
+            <div>
+              <strong>${escapeHtml(p.name)}</strong> (${escapeHtml(p.packSize)}) — <strong>${formatINR(p.price)}</strong><br>
+              <span class="note">${escapeHtml(p.category)} · ID: <code>${escapeHtml(p.id)}</code> · ${p.active ? "Active" : "Hidden"}</span>
+            </div>
+          </div>
+          <div class="header-btns">
+            <button type="button" class="btn" data-edit="${escapeHtml(p.id)}">Edit</button>
+            <button type="button" class="btn btn-danger" data-del="${escapeHtml(p.id)}">Delete</button>
+          </div>
+        `;
+
+        row.querySelector("[data-edit]").addEventListener("click", () => {
+          productFormTitle.textContent = `Edit Product: ${p.name}`;
+          prodEditId.value = p.id;
+          prodName.value = p.name;
+          prodCategory.value = p.category;
+          prodPack.value = p.packSize;
+          prodPrice.value = p.price;
+          prodSort.value = p.sortOrder ?? 100;
+          prodTint.value = /^#[0-9a-fA-F]{6}$/.test(p.tint || "") ? p.tint : "#F2ECE0";
+          prodImage.value = p.image || "";
+          prodActive.checked = p.active !== false;
+          cancelEditBtn.hidden = false;
+          prodFormMsg.textContent = "";
+          updateImagePreview();
+          productForm.scrollIntoView({ behavior: "smooth" });
+        });
+
+        row.querySelector("[data-del]").addEventListener("click", async () => {
+          if (!confirm(`Delete "${p.name}"?`)) return;
+          try {
+            await fetchJson(`/api/admin/products/${encodeURIComponent(p.id)}`, { method: "DELETE" });
+            fetchProducts();
+          } catch (err) {
+            alert(err.message);
+          }
+        });
+
+        productsList.appendChild(row);
+      });
+    }
+
+    function resetProductForm() {
+      productForm.reset();
+      productFormTitle.textContent = "Add New Product";
+      prodEditId.value = "";
+      prodSort.value = "100";
+      prodTint.value = "#F2ECE0";
+      prodActive.checked = true;
+      cancelEditBtn.hidden = true;
+      updateImagePreview();
+    }
+
+    async function loadAllData() {
+      loginError.textContent = "";
+      await Promise.all([fetchOrders(), fetchReturns(), fetchProducts()]);
+    }
+
+    pwToggleBtn.addEventListener("click", () => {
+      const showing = adminKeyInput.type === "text";
+      adminKeyInput.type = showing ? "password" : "text";
+      pwToggleBtn.textContent = showing ? "Show Password" : "Hide Password";
+    });
+
+    prodImage.addEventListener("input", updateImagePreview);
+    cancelEditBtn.addEventListener("click", () => {
+      resetProductForm();
+      prodFormMsg.textContent = "";
+    });
+
+    productForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      prodFormMsg.className = "note";
+      prodFormMsg.textContent = "Saving...";
+      const editId = prodEditId.value.trim();
+      const payload = {
+        name: prodName.value.trim(),
+        category: prodCategory.value.trim(),
+        packSize: prodPack.value.trim(),
+        price: Number(prodPrice.value),
+        sortOrder: Number(prodSort.value || 100),
+        tint: prodTint.value,
+        image: prodImage.value.trim(),
+        active: prodActive.checked,
+      };
+      try {
+        if (editId) {
+          await fetchJson(`/api/admin/products/${encodeURIComponent(editId)}`, {
+            method: "PUT",
+            body: JSON.stringify(payload),
+          });
+          prodFormMsg.className = "note ok-note";
+          prodFormMsg.textContent = "Product updated!";
+        } else {
+          await fetchJson("/api/admin/products", {
+            method: "POST",
+            body: JSON.stringify(payload),
+          });
+          prodFormMsg.className = "note ok-note";
+          prodFormMsg.textContent = "Product added!";
+        }
+        resetProductForm();
+        fetchProducts();
+      } catch (err) {
+        prodFormMsg.className = "err";
+        prodFormMsg.textContent = err.message;
+      }
+    });
+
     loginForm.addEventListener("submit", async (e) => {
       e.preventDefault();
       adminKey = adminKeyInput.value.trim();
       try {
-        await fetchOrders();
+        await loadAllData();
         sessionStorage.setItem(KEY_STORAGE, adminKey);
       } catch (err) {
         adminKey = "";
@@ -329,7 +700,10 @@
       }
     });
 
-    refreshBtn.addEventListener("click", () => fetchOrders().catch(() => {}));
+    tabOrders.addEventListener("click", () => setTab("orders"));
+    tabProducts.addEventListener("click", () => setTab("products"));
+    refreshBtn.addEventListener("click", () => loadAllData().catch(() => {}));
+    refreshReturnsBtn.addEventListener("click", fetchReturns);
 
     logoutBtn.addEventListener("click", () => {
       adminKey = "";
@@ -339,200 +713,15 @@
       logoutBtn.hidden = true;
       loginView.hidden = false;
       adminKeyInput.value = "";
+      returnsBox.hidden = true;
     });
 
     if (adminKey) {
-      fetchOrders().catch(() => {
+      loadAllData().catch(() => {
         adminKey = "";
         sessionStorage.removeItem(KEY_STORAGE);
       });
     }
   </script>
-  <!-- ===== KR Mart: Admin Return Requests + Password Toggle ===== -->
-<style>
-  #krRetAdminBox {
-    display: none;
-    max-width: 980px;
-    margin: 14px auto;
-    padding: 14px 16px;
-    border: 1px solid #f59e0b;
-    background: #fffbeb;
-    border-radius: 12px;
-    font-family: system-ui, -apple-system, sans-serif;
-    color: #1f2421;
-  }
-  .kr-ra-head {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 10px;
-    margin-bottom: 10px;
-  }
-  .kr-ra-head h3 {
-    margin: 0;
-    font-size: 16px;
-    color: #92400e;
-  }
-  .kr-ra-btn {
-    border: 1px solid #d97706;
-    background: #fff;
-    color: #92400e;
-    border-radius: 7px;
-    padding: 5px 10px;
-    font-size: 12.5px;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  .kr-ra-card {
-    background: #fff;
-    border: 1px solid #fde68a;
-    border-radius: 9px;
-    padding: 10px 12px;
-    margin-top: 8px;
-    font-size: 13.5px;
-    line-height: 1.45;
-  }
-  .kr-pw-toggle {
-    margin-top: 6px;
-    border: 1px solid #d5cfc3;
-    background: #fff;
-    color: #164234;
-    border-radius: 6px;
-    padding: 4px 10px;
-    font-size: 12px;
-    font-weight: 600;
-    cursor: pointer;
-  }
-</style>
-
-<script>
-  (function () {
-    const STORAGE_KEY = "kr_ret_admin_key";
-    const esc = (s) =>
-      String(s || "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;");
-
-    // 1) Password Show/Hide toggle
-    const pwInput = document.querySelector('input[type="password"]');
-    if (pwInput) {
-      const toggle = document.createElement("button");
-      toggle.type = "button";
-      toggle.className = "kr-pw-toggle";
-      toggle.textContent = "Show Password";
-      toggle.addEventListener("click", () => {
-        const showing = pwInput.type === "text";
-        pwInput.type = showing ? "password" : "text";
-        toggle.textContent = showing ? "Show Password" : "Hide Password";
-      });
-      pwInput.insertAdjacentElement("afterend", toggle);
-    }
-
-    // 2) Pending Return Requests panel
-    const box = document.createElement("div");
-    box.id = "krRetAdminBox";
-    box.innerHTML = `
-      <div class="kr-ra-head">
-        <h3 id="krRaTitle">Pending Return Requests</h3>
-        <button type="button" class="kr-ra-btn" id="krRaRefresh">Refresh Returns</button>
-      </div>
-      <div id="krRaList"></div>
-    `;
-    const mainTarget = document.querySelector("main") || document.body;
-    mainTarget.insertAdjacentElement("afterbegin", box);
-
-    const listEl = document.getElementById("krRaList");
-    const titleEl = document.getElementById("krRaTitle");
-    const refreshBtn = document.getElementById("krRaRefresh");
-
-    async function loadReturns(keyOverride) {
-      const key =
-        keyOverride ||
-        (pwInput && pwInput.value.trim()) ||
-        sessionStorage.getItem(STORAGE_KEY) ||
-        "";
-      if (!key) return;
-      try {
-        const res = await fetch("/api/admin/return-requests", {
-          headers: { "x-admin-key": key },
-        });
-        if (res.status === 401) {
-          box.style.display = "none";
-          return;
-        }
-        const data = await res.json();
-        if (!data.ok) return;
-
-        sessionStorage.setItem(STORAGE_KEY, key);
-        const items = data.requests || [];
-        if (items.length === 0) {
-          box.style.display = "none";
-          return;
-        }
-        titleEl.textContent = `Pending Return Requests (${items.length})`;
-        listEl.innerHTML = items
-          .map((item) => {
-            const rr = item.returnRequest || {};
-            const when = rr.requestedAt
-              ? new Date(rr.requestedAt).toLocaleString("en-IN")
-              : "";
-            return `
-              <div class="kr-ra-card">
-                <strong>${esc(item.orderId)}</strong> · ₹${esc(item.total)} · ${esc(when)}<br/>
-                Customer: ${esc(item.customerName)} ·
-                <a href="tel:+91${esc(item.phone)}">+91 ${esc(item.phone)}</a><br/>
-                <strong>Reason:</strong> ${esc(rr.reason)}<br/>
-                ${rr.note ? `<strong>Note:</strong> ${esc(rr.note)}<br/>` : ""}
-                <strong>Fee:</strong> ${esc(rr.pickupFeeNote)}<br/>
-                <span style="color:#92400e;font-size:12px;">
-                  Pickup & refund ke baad neeche is Order ID ka dropdown <b>Returned</b> karke <b>Update Status</b> dabayein.
-                </span>
-              </div>
-            `;
-          })
-          .join("");
-        box.style.display = "block";
-      } catch (_err) {
-        // silent fail so existing admin panel stays unaffected
-      }
-    }
-
-    refreshBtn.addEventListener("click", () => loadReturns());
-
-    // Capture login click, Update Status click, and Logout click
-    document.addEventListener("click", (e) => {
-      const btn = e.target.closest("button");
-      if (!btn) return;
-      const txt = (btn.textContent || "").toLowerCase();
-      if (txt.includes("open orders")) {
-        const k = pwInput ? pwInput.value.trim() : "";
-        setTimeout(() => loadReturns(k), 700);
-      } else if (txt.includes("update status") || txt.includes("refresh")) {
-        setTimeout(() => loadReturns(), 1600);
-      } else if (txt.includes("logout")) {
-        sessionStorage.removeItem(STORAGE_KEY);
-        box.style.display = "none";
-      }
-    });
-
-    if (pwInput) {
-      pwInput.addEventListener("keydown", (e) => {
-        if (e.key === "Enter") {
-          const k = pwInput.value.trim();
-          setTimeout(() => loadReturns(k), 700);
-        }
-      });
-    }
-
-    if (sessionStorage.getItem(STORAGE_KEY)) {
-      loadReturns();
-    }
-  })();
-</script>
-<!-- ===== End Admin Return Requests + Password Toggle ===== -->
-
 </body>
 </html>

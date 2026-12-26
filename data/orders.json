@@ -1,0 +1,144 @@
+[
+  {
+    "orderId": "KR-2026-78420",
+    "timestamp": "2026-12-24T22:21:29.841Z",
+    "istTime": "25 Dec 2026, 03:51 am",
+    "customer": {
+      "name": "Manish Kumar",
+      "phone": "7367934197",
+      "email": "m01434342@gmail.com",
+      "address": "VILL-SHIVNAGAR P.O-KARIYAN DISTRIC-SAMASTIPUR BIHAR 848117",
+      "landmark": "",
+      "note": ""
+    },
+    "slot": "Within 60–90 mins",
+    "items": [
+      {
+        "id": "basmati-rice-1kg",
+        "name": "Basmati Rice",
+        "packSize": "1 kg",
+        "price": 115,
+        "qty": 1,
+        "lineTotal": 115
+      },
+      {
+        "id": "toor-dal-1kg",
+        "name": "Arhar / Toor Dal",
+        "packSize": "1 kg",
+        "price": 155,
+        "qty": 1,
+        "lineTotal": 155
+      }
+    ],
+    "subtotal": 270,
+    "deliveryFee": 25,
+    "total": 295,
+    "status": "Cancelled",
+    "updatedAt": "2026-12-24T22:29:43.303Z",
+    "cancelledAt": "2026-12-24T22:29:43.303Z",
+    "cancelledBy": "customer",
+    "cancelReason": "Mood badal gaya / No longer needed"
+  },
+  {
+    "orderId": "KR-2026-59757",
+    "timestamp": "2026-12-24T21:49:25.796Z",
+    "istTime": "25 Dec 2026, 03:19 am",
+    "customer": {
+      "name": "Manish Kumar",
+      "phone": "9334942768",
+      "email": "m01434342@gmail.com",
+      "address": "VILL-SHIVNAGAR P.O-KARIYAN DISTRIC-SAMASTIPUR BIHAR 848117",
+      "landmark": "",
+      "note": ""
+    },
+    "slot": "Within 60–90 mins",
+    "items": [
+      {
+        "id": "basmati-rice-1kg",
+        "name": "Basmati Rice",
+        "packSize": "1 kg",
+        "price": 115,
+        "qty": 1,
+        "lineTotal": 115
+      }
+    ],
+    "subtotal": 115,
+    "deliveryFee": 25,
+    "total": 140,
+    "status": "Confirmed — COD Pending"
+  },
+  {
+    "orderId": "KR-2026-88011",
+    "timestamp": "2026-12-24T21:38:25.187Z",
+    "istTime": "25 Dec 2026, 03:08 am",
+    "customer": {
+      "name": "Manish Kumar",
+      "phone": "9334942768",
+      "email": "m01434342@gmail.com",
+      "address": "VILL-SHIVNAGAR P.O-KARIYAN DISTRIC-SAMASTIPUR BIHAR 848117",
+      "landmark": "",
+      "note": ""
+    },
+    "slot": "Within 60–90 mins",
+    "items": [
+      {
+        "id": "basmati-rice-1kg",
+        "name": "Basmati Rice",
+        "packSize": "1 kg",
+        "price": 115,
+        "qty": 1,
+        "lineTotal": 115
+      },
+      {
+        "id": "toor-dal-1kg",
+        "name": "Arhar / Toor Dal",
+        "packSize": "1 kg",
+        "price": 155,
+        "qty": 1,
+        "lineTotal": 155
+      }
+    ],
+    "subtotal": 270,
+    "deliveryFee": 25,
+    "total": 295,
+    "status": "Returned",
+    "updatedAt": "2026-12-24T21:42:12.197Z"
+  },
+  {
+    "orderId": "KR-2026-58532",
+    "timestamp": "2026-12-24T21:06:29.235Z",
+    "istTime": "25 Dec 2026, 02:36 am",
+    "customer": {
+      "name": "Manish Kumar",
+      "phone": "9334942768",
+      "email": "m01434342@gmail.com",
+      "address": "VILL-SHIVNAGAR P.O-KARIYAN DISTRIC-SAMASTIPUR BIHAR 848117",
+      "landmark": "",
+      "note": ""
+    },
+    "slot": "Within 60–90 mins",
+    "items": [
+      {
+        "id": "basmati-rice-1kg",
+        "name": "Basmati Rice",
+        "packSize": "1 kg",
+        "price": 115,
+        "qty": 1,
+        "lineTotal": 115
+      },
+      {
+        "id": "toor-dal-1kg",
+        "name": "Arhar / Toor Dal",
+        "packSize": "1 kg",
+        "price": 155,
+        "qty": 1,
+        "lineTotal": 155
+      }
+    ],
+    "subtotal": 270,
+    "deliveryFee": 25,
+    "total": 295,
+    "status": "Delivered — Done",
+    "updatedAt": "2026-12-24T21:21:42.052Z"
+  }
+]
