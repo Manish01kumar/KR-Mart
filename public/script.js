@@ -1,12 +1,12 @@
 /* =========================================================
    KR MART — FRONTEND JS (CONNECTED TO NODE.JS BACKEND)
    Auto-switches API URL between Web (Render/localhost:3000)
-   and Capacitor Android APK (https://kr-mart.onrender.com)
+   and Capacitor Android APK (https://kr-mart-app.onrender.com)
    ========================================================= */
 
 "use strict";
 
-const LIVE_API_URL = "https://kr-mart.onrender.com";
+const LIVE_API_URL = "https://kr-mart-app.onrender.com";
 const IS_NATIVE_APP =
   Boolean(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) ||
   window.location.protocol === "capacitor:" ||

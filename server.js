@@ -644,7 +644,7 @@ function cleanExpiredCooldowns() {
 
 /* ---------------- CORS (Express 5 Safe) & STATIC ---------------- */
 const ALLOWED_ORIGINS = new Set([
-  "https://kr-mart.onrender.com",
+  "https://kr-mart-app.onrender.com",
   "http://localhost:3000",
   "http://127.0.0.1:3000",
   "http://localhost:5500",
