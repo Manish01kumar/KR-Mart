@@ -16,11 +16,13 @@ const mongoose = require("mongoose");
 const path = require("path");
 const crypto = require("crypto");
 
-let firebaseAdmin = null;
+let firebaseAppMod = null;
+let firebaseMsgMod = null;
 try {
-  firebaseAdmin = require("firebase-admin");
-} catch {
-  console.warn("[FCM] firebase-admin install nahi hai. Run: npm install firebase-admin");
+  firebaseAppMod = require("firebase-admin/app");
+  firebaseMsgMod = require("firebase-admin/messaging");
+} catch (err) {
+  console.warn("[FCM] firebase-admin load nahi hua:", err.message);
 }
 
 const app = express();
@@ -189,7 +191,7 @@ async function seedDefaultProducts() {
 let fcmMessaging = null;
 
 function initFirebase() {
-  if (!firebaseAdmin) return;
+  if (!firebaseAppMod || !firebaseMsgMod) return;
   const raw = String(process.env.FIREBASE_SERVICE_ACCOUNT || "").trim();
   if (!raw) {
     console.warn("[FCM skipped] Set FIREBASE_SERVICE_ACCOUNT in Render Environment Variables.");
@@ -201,12 +203,15 @@ function initFirebase() {
     if (typeof serviceAccount.private_key === "string") {
       serviceAccount.private_key = serviceAccount.private_key.replace(/\\n/g, "\n");
     }
-    if (!firebaseAdmin.apps.length) {
-      firebaseAdmin.initializeApp({
-        credential: firebaseAdmin.credential.cert(serviceAccount),
-      });
-    }
-    fcmMessaging = firebaseAdmin.messaging();
+    const { getApps, initializeApp, cert } = firebaseAppMod;
+    const { getMessaging } = firebaseMsgMod;
+    const appInstance =
+      getApps().length > 0
+        ? getApps()[0]
+        : initializeApp({
+            credential: cert(serviceAccount),
+          });
+    fcmMessaging = getMessaging(appInstance);
     console.log("Firebase Cloud Messaging (FCM) initialized!");
   } catch (err) {
     console.error("Firebase init error:", err.message);
